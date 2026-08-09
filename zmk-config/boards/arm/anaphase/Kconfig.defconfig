@@ -193,4 +193,11 @@ config CUSTOM_WIDGET_OUTPUT_STATUS
 config CUSTOM_WIDGET_LAYER_STATUS
     bool "custom layer status widget"
 
+# Central pushes layer id + active profile index to the peripheral display
+# over the stock split RUN_BEHAVIOR channel (status_relay.c). Rides an
+# undocumented-but-exported API; see zmk-next-steps.md §3 for the risk notes.
+config ANAPHASE_STATUS_RELAY
+    bool "relay layer/profile status to the peripheral display"
+    default y
+
 endif # BOARD_ANAPHASE_LEFT || BOARD_ANAPHASE_RIGHT

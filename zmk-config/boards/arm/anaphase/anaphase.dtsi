@@ -104,6 +104,17 @@
     vbatt: vbatt {
         compatible = "zmk,battery-nrf-vddh";
     };
+
+    behaviors {
+        // Carrier for the peripheral status relay (status_relay.c). Node
+        // name must stay <= 8 chars: it travels in the 9-byte behavior_dev
+        // field of the split RUN_BEHAVIOR payload (cf. upstream "bootload"/
+        // "sysreset"). Never bind this in a keymap.
+        stat_rly: stat_rly {
+            compatible = "anaphase,behavior-status-relay";
+            #binding-cells = <2>;
+        };
+    };
 };
 
 &spi0 {
