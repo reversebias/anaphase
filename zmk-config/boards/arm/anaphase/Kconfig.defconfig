@@ -1,4 +1,11 @@
 # SPDX-License-Identifier: MIT
+#
+# Shared configuration for both halves lives here as Kconfig defaults.
+# The per-half *_defconfig files hold only: SoC/board selection, the
+# split-role and USB differences, widget selection, and *choice* symbols —
+# choice-default overrides from this file are unreliable (learned the hard
+# way with ZMK_LV_FONT_DEFAULT_SMALL), so choice members are set as explicit
+# values in the defconfig files instead.
 
 if BOARD_ANAPHASE_LEFT
 
@@ -33,6 +40,44 @@ config BOARD
 config ZMK_SPLIT
     default y
 
+#
+# Platform
+#
+
+config ARM_MPU
+    default y
+
+config GPIO
+    default y
+
+# SPI pins are defined in anaphase-pinctrl.dtsi
+config PINCTRL
+    default y
+
+# Place application at &code_partition, produce a .uf2 natively (family ID
+# 0xada52840 and base 0x1000 both derive from the SoC + DT automatically)
+config USE_DT_CODE_PARTITION
+    default y
+
+config BUILD_OUTPUT_UF2
+    default y
+
+# NVS settings storage (BLE bonds, profiles)
+config MPU_ALLOW_FLASH_WRITE
+    default y
+
+config NVS
+    default y
+
+config FLASH
+    default y
+
+config FLASH_PAGE_LAYOUT
+    default y
+
+config FLASH_MAP
+    default y
+
 if USB
 
 config USB_NRFX
@@ -53,6 +98,36 @@ config ZMK_BLE
 config ZMK_BATTERY_NRF_VDDH
     default y
 
+#
+# Power / input tuning
+#
+
+config ZMK_SLEEP
+    default y
+
+# ZMK_IDLE_TIMEOUT / ZMK_IDLE_SLEEP_TIMEOUT / DISPLAY stack size live in the
+# *_defconfig files: ZMK's app/Kconfig is the Kconfig root, so its defaults
+# are seen before this file's and win the first-default race. Only symbols
+# whose upstream defaults come from Zephyr or module Kconfigs (loaded after
+# the board dir) can be defaulted here.
+
+# Debounce tuned against the actual switches for minimum first-press latency
+# (2ms press) with chatter protection on release (10ms). Asymmetry is
+# intentional — do not normalise to the 5/5 default. Last tuned 2022-03-05.
+config ZMK_KSCAN_DEBOUNCE_PRESS_MS
+    default 2
+
+config ZMK_KSCAN_DEBOUNCE_RELEASE_MS
+    default 10
+
+# BT_MAX_CONN / BT_PERIPHERAL_PREF_* deliberately unset: ZMK v0.3.0's
+# role-aware defaults give 6 conns central / 1 peripheral and 6/12/30/400
+# conn params (the old hand-tuned 7.5-15ms interval, plus slave latency 30).
+
+#
+# Display
+#
+
 config ZMK_DISPLAY
     select LV_FONT_UNSCII_8
     select LV_USE_LABEL
@@ -64,10 +139,8 @@ endchoice
 
 if ZMK_DISPLAY
 
-# UNSCII-8 everywhere: the 96x48 text layout only fits with this font.
-# (ZMK's own default is Montserrat, which does not.)
-# The theme "small" font counterpart is set in the *_defconfig files —
-# a choice-default override here loses to ZMK's own default.
+# UNSCII-8 everywhere: the 64x48 visible text layout only fits with this
+# font. (The theme "small" font counterpart is in the *_defconfig files.)
 choice LV_FONT_DEFAULT
     default LV_FONT_DEFAULT_UNSCII_8
 
@@ -79,8 +152,8 @@ config SPI
 config SSD1306
     default y
 
-# Panel resolution now comes from the width/height DT properties on the
-# ssd1306 node (the old LVGL_HOR_RES_MAX/VER_RES_MAX symbols are gone).
+# Panel resolution comes from the width/height DT properties on the ssd1306
+# node (width is deliberately the full 128-column RAM — see anaphase.dtsi).
 config LV_Z_VDB_SIZE
     default 100
 
@@ -94,6 +167,20 @@ choice LV_COLOR_DEPTH
     default LV_COLOR_DEPTH_1
 
 endchoice
+
+config LV_USE_THEME_MONO
+    default y
+
+# White-on-black like the 2022 build: LVGL 8's mono theme defaults to the
+# light variant (LVGL 7 defaulted dark); this flips it back.
+config ZMK_DISPLAY_INVERT
+    default y
+
+# LVGL pool sized explicitly (a custom status screen gets no upstream
+# default; the 2022 build ran on LVGL 7's implicit pool and had a rare,
+# unreproduced crash consistent with display-path memory pressure).
+config LV_Z_MEM_POOL_SIZE
+    default 8192
 
 endif # ZMK_DISPLAY
 

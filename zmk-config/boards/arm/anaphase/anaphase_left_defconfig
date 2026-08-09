@@ -1,51 +1,25 @@
 # SPDX-License-Identifier: MIT
+#
+# Left half (BLE central). Shared config lives in Kconfig.defconfig as
+# defaults; this file holds SoC/board selection, choice symbols (which
+# cannot reliably be defaulted from Kconfig.defconfig), and per-half deltas.
 
 CONFIG_SOC_SERIES_NRF52X=y
 CONFIG_SOC_NRF52840_QIAA=y
 CONFIG_BOARD_ANAPHASE_LEFT=y
 
-# Sleep: 60s idle (display blanks), 2h to deep sleep. Deliberate 2021 tune.
-CONFIG_ZMK_SLEEP=y
+# ZMK-app defaults that must be overridden as user values (see
+# Kconfig.defconfig header for the first-default-race explanation):
+# sleep 60s idle / 2h deep (deliberate 2021 tune); display stack 4096 for
+# LVGL 8 (upstream default 2048).
 CONFIG_ZMK_IDLE_TIMEOUT=60000
 CONFIG_ZMK_IDLE_SLEEP_TIMEOUT=7200000
-
-# Enable MPU
-CONFIG_ARM_MPU=y
-
-# Enable GPIO + pinctrl (SPI pins are defined in anaphase-pinctrl.dtsi)
-CONFIG_GPIO=y
-CONFIG_PINCTRL=y
-
-# Place application at &code_partition address, produce a .uf2 natively
-# (replaces the old uf2conv.py post-build hook; family ID 0xada52840 and
-# base 0x1000 both derive from SOC/DT automatically)
-CONFIG_USE_DT_CODE_PARTITION=y
-CONFIG_BUILD_OUTPUT_UF2=y
-
-# Enable NVS for settings
-CONFIG_MPU_ALLOW_FLASH_WRITE=y
-CONFIG_NVS=y
-CONFIG_SETTINGS_NVS=y
-CONFIG_FLASH=y
-CONFIG_FLASH_PAGE_LAYOUT=y
-CONFIG_FLASH_MAP=y
-
-# (USB_HID_POLL_INTERVAL_MS=1 is now ZMK's own default under ZMK_USB)
-
-# Display: dedicated work queue; stack raised 2048->4096 for LVGL 8, and the
-# LVGL pool sized explicitly (a custom status screen gets no upstream default;
-# the 2022 build ran on LVGL 7's implicit pool and had a rare, unreproduced
-# crash consistent with display-path memory pressure).
-CONFIG_ZMK_DISPLAY=y
-CONFIG_ZMK_DISPLAY_WORK_QUEUE_DEDICATED=y
 CONFIG_ZMK_DISPLAY_DEDICATED_THREAD_STACK_SIZE=4096
-CONFIG_LV_Z_MEM_POOL_SIZE=8192
-CONFIG_LV_USE_THEME_MONO=y
-# White-on-black like the 2022 build: LVGL 8's mono theme defaults to the
-# light variant (LVGL 7 defaulted dark); this flips it back.
-CONFIG_ZMK_DISPLAY_INVERT=y
-# Theme small font: UNSCII-8 like everything else (default is Montserrat 12)
-CONFIG_ZMK_LV_FONT_DEFAULT_SMALL_UNSCII_8=y
+
+# --- choice symbols ---
+
+CONFIG_SETTINGS_NVS=y
+CONFIG_ZMK_HID_CONSUMER_REPORT_USAGES_BASIC=y
 
 # 32kHz source is the internal RC on purpose. Y1/Y2 crystals are fitted but
 # their load caps were never populated; the crystal was unstable in testing
@@ -54,24 +28,15 @@ CONFIG_ZMK_LV_FONT_DEFAULT_SMALL_UNSCII_8=y
 CONFIG_CLOCK_CONTROL_NRF_K32SRC_RC=y
 
 CONFIG_BT_CTLR_TX_PWR_PLUS_8=y
-# BT_MAX_CONN / BT_PERIPHERAL_PREF_* deliberately unset: ZMK v0.3.0's
-# role-aware defaults are 6 conns on the central and 6/12/30/400 conn params
-# (same 7.5-15ms interval as the old hand-tune, plus slave latency 30 for
-# ~30x fewer idle radio wakeups at zero added press latency).
 
-# Debounce tuned against the actual switches for minimum first-press latency
-# (2ms press) with chatter protection on release (10ms). Asymmetry is
-# intentional — do not normalise to the 5/5 default. Last tuned 2022-03-05.
-CONFIG_ZMK_KSCAN_DEBOUNCE_PRESS_MS=2
-CONFIG_ZMK_KSCAN_DEBOUNCE_RELEASE_MS=10
-
-CONFIG_ZMK_HID_CONSUMER_REPORT_USAGES_BASIC=y
-
-# Custom status screen: BLE profile nickname + pairing status + battery + layer
+CONFIG_ZMK_DISPLAY=y
+CONFIG_ZMK_DISPLAY_WORK_QUEUE_DEDICATED=y
 CONFIG_ZMK_DISPLAY_STATUS_SCREEN_CUSTOM=y
+# Theme small font: UNSCII-8 like everything else (default is Montserrat 12)
+CONFIG_ZMK_LV_FONT_DEFAULT_SMALL_UNSCII_8=y
+
+# --- per-half widget selection ---
+# Custom status screen: BLE profile nickname + pairing status + battery + layer
 CONFIG_CUSTOM_WIDGET_BATTERY_STATUS=y
-CONFIG_ZMK_WIDGET_BATTERY_STATUS=n
 CONFIG_CUSTOM_WIDGET_OUTPUT_STATUS=y
-CONFIG_ZMK_WIDGET_OUTPUT_STATUS=n
 CONFIG_CUSTOM_WIDGET_LAYER_STATUS=y
-CONFIG_ZMK_WIDGET_LAYER_STATUS=n
