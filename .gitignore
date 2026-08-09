@@ -7,7 +7,10 @@ zmk-config/boards/arm/anaphase/widgets/temp
 .DS_Store
 hardware/kicad_5.99/*.lck
 
-# west workspace (created by `west init -l zmk-config` for local builds)
+# Local build artifacts. The west workspace lives in the `zmk-ws` Docker
+# volume, not the repo; only output uf2s land here, in dist/.
+dist/
+# stale guards in case a workspace is ever init'd in the repo again
 .west/
 zmk/
 zephyr/

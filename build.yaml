@@ -2,4 +2,5 @@
 # Board IDs = the *_defconfig basenames under zmk-config/boards/arm/anaphase/.
 include:
   - board: anaphase_left
+    snippet: studio-rpc-usb-uart
   - board: anaphase_right
