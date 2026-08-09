@@ -35,6 +35,10 @@ CONFIG_ZMK_DISPLAY_STATUS_SCREEN_CUSTOM=y
 # Theme small font: UNSCII-8 like everything else (default is Montserrat 12)
 CONFIG_ZMK_LV_FONT_DEFAULT_SMALL_UNSCII_8=y
 
+# ZMK Studio (runtime keymap editing over USB; build with the
+# studio-rpc-usb-uart snippet — see build.yaml)
+CONFIG_ZMK_STUDIO=y
+
 # --- per-half widget selection ---
 # Custom status screen: BLE profile nickname + pairing status + battery + layer
 CONFIG_CUSTOM_WIDGET_BATTERY_STATUS=y

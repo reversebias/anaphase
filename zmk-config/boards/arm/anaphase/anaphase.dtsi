@@ -7,6 +7,7 @@
 /dts-v1/;
 #include <nordic/nrf52840_qiaa.dtsi>
 #include <dt-bindings/zmk/matrix_transform.h>
+#include <physical_layouts.dtsi>
 #include "anaphase-pinctrl.dtsi"
 
 / {
@@ -22,7 +23,10 @@
         // display subsystem fails to compile.
         zephyr,display = &oled;
         zmk,kscan = &kscan0;
-        zmk,matrix_transform = &transform;
+        // ZMK Studio: physical layout replaces the old zmk,matrix_transform
+        // chosen (physical layouts only activate when that chosen is absent);
+        // the transform is referenced from the layout node instead.
+        zmk,physical-layout = &physical_layout0;
         zmk,battery = &vbatt;
     };
 #define K(n) RC(0,n)
@@ -40,6 +44,61 @@
             K(12) K(13) K(14) K(15) K(16) K(17)   K(38) K(37) K(36) K(35) K(34) K(33)
                               K(18) K(19) K(20)   K(41) K(40) K(39)
         >;
+    };
+
+    // Schematic layout for ZMK Studio's UI: corne-style 6-column stagger,
+    // flat horizontal 3-key thumb clusters. Positions are representative,
+    // not measured from the case. Order = keymap position order (rows of
+    // 6L+6R, then left thumbs BSPC/E/FUNC, right thumbs SHIFT/SPACE/ENTER).
+    physical_layout0: physical_layout0 {
+        compatible = "zmk,physical-layout";
+        display-name = "anaphase";
+        transform = <&transform>;
+
+        keys  //                       w   h    x    y  rot rx ry
+            = <&key_physical_attrs 100 100    0   37  0 0 0>
+            , <&key_physical_attrs 100 100  100   37  0 0 0>
+            , <&key_physical_attrs 100 100  200   12  0 0 0>
+            , <&key_physical_attrs 100 100  300    0  0 0 0>
+            , <&key_physical_attrs 100 100  400   12  0 0 0>
+            , <&key_physical_attrs 100 100  500   24  0 0 0>
+            , <&key_physical_attrs 100 100  800   24  0 0 0>
+            , <&key_physical_attrs 100 100  900   12  0 0 0>
+            , <&key_physical_attrs 100 100 1000    0  0 0 0>
+            , <&key_physical_attrs 100 100 1100   12  0 0 0>
+            , <&key_physical_attrs 100 100 1200   37  0 0 0>
+            , <&key_physical_attrs 100 100 1300   37  0 0 0>
+            , <&key_physical_attrs 100 100    0  137  0 0 0>
+            , <&key_physical_attrs 100 100  100  137  0 0 0>
+            , <&key_physical_attrs 100 100  200  112  0 0 0>
+            , <&key_physical_attrs 100 100  300  100  0 0 0>
+            , <&key_physical_attrs 100 100  400  112  0 0 0>
+            , <&key_physical_attrs 100 100  500  124  0 0 0>
+            , <&key_physical_attrs 100 100  800  124  0 0 0>
+            , <&key_physical_attrs 100 100  900  112  0 0 0>
+            , <&key_physical_attrs 100 100 1000  100  0 0 0>
+            , <&key_physical_attrs 100 100 1100  112  0 0 0>
+            , <&key_physical_attrs 100 100 1200  137  0 0 0>
+            , <&key_physical_attrs 100 100 1300  137  0 0 0>
+            , <&key_physical_attrs 100 100    0  237  0 0 0>
+            , <&key_physical_attrs 100 100  100  237  0 0 0>
+            , <&key_physical_attrs 100 100  200  212  0 0 0>
+            , <&key_physical_attrs 100 100  300  200  0 0 0>
+            , <&key_physical_attrs 100 100  400  212  0 0 0>
+            , <&key_physical_attrs 100 100  500  224  0 0 0>
+            , <&key_physical_attrs 100 100  800  224  0 0 0>
+            , <&key_physical_attrs 100 100  900  212  0 0 0>
+            , <&key_physical_attrs 100 100 1000  200  0 0 0>
+            , <&key_physical_attrs 100 100 1100  212  0 0 0>
+            , <&key_physical_attrs 100 100 1200  237  0 0 0>
+            , <&key_physical_attrs 100 100 1300  237  0 0 0>
+            , <&key_physical_attrs 100 100  300  337  0 0 0>
+            , <&key_physical_attrs 100 100  400  337  0 0 0>
+            , <&key_physical_attrs 100 100  500  337  0 0 0>
+            , <&key_physical_attrs 100 100  800  337  0 0 0>
+            , <&key_physical_attrs 100 100  900  337  0 0 0>
+            , <&key_physical_attrs 100 100 1000  337  0 0 0>
+            ;
     };
 
     vbatt: vbatt {
@@ -101,7 +160,9 @@
     status = "okay";
 };
 
-&usbd {
+// zephyr_udc0 is the conventional label for the USB device controller;
+// the ZMK Studio studio-rpc-usb-uart snippet attaches its CDC-ACM UART to it.
+zephyr_udc0: &usbd {
     status = "okay";
 };
 
