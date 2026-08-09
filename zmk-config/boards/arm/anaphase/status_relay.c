@@ -10,7 +10,14 @@
  * behavior on the peripheral — the same mechanism &bootloader locality uses.
  *
  * Wire format: behavior_dev = "stat_rly" (DT node name, <= 8 chars to fit
- * the 9-byte split payload field), param1 = layer id, param2 = profile index.
+ * the 9-byte split payload field), param1 = layer id,
+ * param2 = profile index (bits 0-7) | central-activity flag (bit 8).
+ *
+ * The activity flag mirrors the central's activity state onto the
+ * peripheral (as a synthetic zmk_activity_state_changed event), so the
+ * right OLED wakes on LEFT-half keypresses and blanks only when the whole
+ * keyboard is idle — the same semantics the left screen gets for free
+ * (the central sees both halves' key events; the reverse has no traffic).
  *
  * Known limits (accepted, see zmk-next-steps.md §3):
  * - zmk_split_central_invoke_behavior is exported but undocumented; the
@@ -34,9 +41,11 @@ LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
 
 #include <zmk/keymap.h>
 #include <zmk/ble.h>
+#include <zmk/activity.h>
 #include <zmk/split/central.h>
 #include <zmk/events/layer_state_changed.h>
 #include <zmk/events/ble_active_profile_changed.h>
+#include <zmk/events/activity_state_changed.h>
 
 #define RELAY_REFRESH_INTERVAL K_SECONDS(15)
 
@@ -44,7 +53,8 @@ static void send_status(struct k_work *work) {
     struct zmk_behavior_binding binding = {
         .behavior_dev = "stat_rly",
         .param1 = zmk_keymap_layer_index_to_id(zmk_keymap_highest_layer_active()),
-        .param2 = zmk_ble_active_profile_index(),
+        .param2 = zmk_ble_active_profile_index() |
+                  ((zmk_activity_get_state() == ZMK_ACTIVITY_ACTIVE ? 1 : 0) << 8),
     };
     struct zmk_behavior_binding_event event = {
         .position = 0,
@@ -70,6 +80,10 @@ static int status_relay_listener(const zmk_event_t *eh) {
 ZMK_LISTENER(status_relay, status_relay_listener);
 ZMK_SUBSCRIPTION(status_relay, zmk_layer_state_changed);
 ZMK_SUBSCRIPTION(status_relay, zmk_ble_active_profile_changed);
+// Activity transitions: ACTIVE on the first keypress after idle (either
+// half), IDLE 60s after the last one — this is what wakes/blanks the
+// peripheral display remotely.
+ZMK_SUBSCRIPTION(status_relay, zmk_activity_state_changed);
 
 static void relay_refresh(struct k_work *work) {
     send_status(work);
@@ -100,11 +114,17 @@ SYS_INIT(status_relay_init, APPLICATION, CONFIG_APPLICATION_INIT_PRIORITY);
 
 #if DT_HAS_COMPAT_STATUS_OKAY(DT_DRV_COMPAT)
 
+#include <zmk/activity.h>
+#include <zmk/events/activity_state_changed.h>
+
 static struct {
     uint8_t layer_id;
     uint8_t profile_index;
     bool valid;
 } relay_state;
+
+// -1 = unknown (before first relay); otherwise last mirrored 0/1.
+static int8_t mirrored_central_active = -1;
 
 bool peripheral_status_relay_valid(void) { return relay_state.valid; }
 uint8_t peripheral_status_relay_layer_id(void) { return relay_state.layer_id; }
@@ -113,13 +133,24 @@ uint8_t peripheral_status_relay_profile_index(void) { return relay_state.profile
 static int on_keymap_binding_pressed(struct zmk_behavior_binding *binding,
                                      struct zmk_behavior_binding_event event) {
     relay_state.layer_id = binding->param1;
-    relay_state.profile_index = binding->param2;
+    relay_state.profile_index = binding->param2 & 0xFF;
     relay_state.valid = true;
 
     raise_zmk_peripheral_status_relay_changed((struct zmk_peripheral_status_relay_changed){
         .layer_id = relay_state.layer_id,
         .profile_index = relay_state.profile_index,
     });
+
+    // Mirror the central's activity state so ZMK's stock blank-on-idle
+    // machinery treats left-half typing as activity here. Only on change
+    // (the 15s refresh repeats the current state), and never for SLEEP —
+    // power management stays local.
+    int8_t central_active = (binding->param2 >> 8) & 1;
+    if (central_active != mirrored_central_active) {
+        mirrored_central_active = central_active;
+        raise_zmk_activity_state_changed((struct zmk_activity_state_changed){
+            .state = central_active ? ZMK_ACTIVITY_ACTIVE : ZMK_ACTIVITY_IDLE});
+    }
 
     return ZMK_BEHAVIOR_OPAQUE;
 }
