@@ -21,7 +21,13 @@ ZMK v0.3.0 / Zephyr 3.5 trees during the migration sessions.
 - Optional: split preference-style settings (sleep timeouts, TX power) into a
   `zmk-config/anaphase.conf` so board defaults vs user prefs are distinguishable.
 
-## 2. ZMK Studio (runtime keymap editing, no reflash)
+## 2. ZMK Studio — ✅ DONE 2026-08-09, verified on hardware
+(Runtime keymap editing works over **USB only** — the studio-rpc-usb-uart
+snippet is a serial transport. Over BLE the client sees the keyboard but has
+no RPC channel, so edits silently no-op; a BLE transport exists at v0.3.0
+(gatt_rpc_transport.c) and could be enabled later if cable-only annoys.
+Remember: Studio edits live in NVS and override the compiled keymap until
+"Restore Stock Settings".)
 
 **Effort: ~3–5 h. Risk: medium (touches kscan/chosen plumbing). RAM/flash headroom confirmed fine (25%/34%).**
 
