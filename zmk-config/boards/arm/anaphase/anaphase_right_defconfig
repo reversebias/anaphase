@@ -3,8 +3,9 @@
 CONFIG_SOC_SERIES_NRF52X=y
 CONFIG_SOC_NRF52840_QIAA=y
 CONFIG_BOARD_ANAPHASE_RIGHT=y
-CONFIG_ZMK_SPLIT=y
-#CONFIG_ZMK_SPLIT_BLE_ROLE_PERIPHERAL=y
+# Peripheral role is implied by ZMK_SPLIT without ZMK_SPLIT_ROLE_CENTRAL.
+
+# Sleep: 60s idle (display blanks), 2h to deep sleep. Deliberate 2021 tune.
 CONFIG_ZMK_SLEEP=y
 CONFIG_ZMK_IDLE_TIMEOUT=60000
 CONFIG_ZMK_IDLE_SLEEP_TIMEOUT=7200000
@@ -12,11 +13,13 @@ CONFIG_ZMK_IDLE_SLEEP_TIMEOUT=7200000
 # Enable MPU
 CONFIG_ARM_MPU=y
 
-# Enable GPIO
+# Enable GPIO + pinctrl (SPI pins are defined in anaphase-pinctrl.dtsi)
 CONFIG_GPIO=y
+CONFIG_PINCTRL=y
 
-# Place application at &code_partition address
+# Place application at &code_partition address, produce a .uf2 natively
 CONFIG_USE_DT_CODE_PARTITION=y
+CONFIG_BUILD_OUTPUT_UF2=y
 
 # Enable NVS for settings
 CONFIG_MPU_ALLOW_FLASH_WRITE=y
@@ -26,28 +29,45 @@ CONFIG_FLASH=y
 CONFIG_FLASH_PAGE_LAYOUT=y
 CONFIG_FLASH_MAP=y
 
-# nRF52840 can handle faster USB polling
-CONFIG_USB_HID_POLL_INTERVAL_MS=1
+# USB HID output is central-only at v0.3.0, so no ZMK_USB here — but keep the
+# bare USB device stack so zmk_usb_is_powered() works and the display can show
+# CHG vs BAT while charging (matches 2022 behaviour; the peripheral never sent
+# HID over USB anyway).
+CONFIG_USB_DEVICE_STACK=y
 
+# Display (see left defconfig for stack/pool rationale)
 CONFIG_ZMK_DISPLAY=y
 CONFIG_ZMK_DISPLAY_WORK_QUEUE_DEDICATED=y
-CONFIG_ZMK_DISPLAY_DEDICATED_THREAD_STACK_SIZE=2048
-CONFIG_LVGL_USE_THEME_MONO=y
+CONFIG_ZMK_DISPLAY_DEDICATED_THREAD_STACK_SIZE=4096
+CONFIG_LV_Z_MEM_POOL_SIZE=8192
+CONFIG_LV_USE_THEME_MONO=y
+# White-on-black like the 2022 build: LVGL 8's mono theme defaults to the
+# light variant (LVGL 7 defaulted dark); this flips it back.
+CONFIG_ZMK_DISPLAY_INVERT=y
+# Theme small font: UNSCII-8 like everything else (default is Montserrat 12)
+CONFIG_ZMK_LV_FONT_DEFAULT_SMALL_UNSCII_8=y
 
-
-#CONFIG_ZMK_BLE_CLEAR_BONDS_ON_START=y
-CONFIG_BT_MAX_CONN=6
-#CONFIG_BT_CTLR_TX_PWR_PLUS_8=y
+# 32kHz source is the internal RC on purpose. Y1/Y2 crystals are fitted but
+# their load caps were never populated; the crystal was unstable in testing
+# (2021) and was deliberately abandoned. Switching to K32SRC_XTAL will hang
+# the boot waiting for LFCLK. Needs a PCB rev to ever revisit.
 CONFIG_CLOCK_CONTROL_NRF_K32SRC_RC=y
-CONFIG_BT_CTLR_TX_PWR_PLUS_8=y
-CONFIG_BT_PERIPHERAL_PREF_MIN_INT=6
-CONFIG_BT_PERIPHERAL_PREF_MAX_INT=12
 
+CONFIG_BT_CTLR_TX_PWR_PLUS_8=y
+# BT_MAX_CONN / BT_PERIPHERAL_PREF_* deliberately unset: the peripheral now
+# gets BT_MAX_CONN=1 (was hardcoded 6 — 6x oversized) and 6/12/30/400 conn
+# params from ZMK's role-aware defaults.
+
+# Debounce tuned against the actual switches for minimum first-press latency
+# (2ms press) with chatter protection on release (10ms). Asymmetry is
+# intentional — do not normalise to the 5/5 default. Last tuned 2022-03-05.
 CONFIG_ZMK_KSCAN_DEBOUNCE_PRESS_MS=2
 CONFIG_ZMK_KSCAN_DEBOUNCE_RELEASE_MS=10
+
 CONFIG_ZMK_HID_CONSUMER_REPORT_USAGES_BASIC=y
 
-# custom status screens
+# Custom status screen: peripherals cannot see layer/endpoint state over the
+# split GATT service, so the right half shows connection status + battery only.
 CONFIG_ZMK_DISPLAY_STATUS_SCREEN_CUSTOM=y
 CONFIG_CUSTOM_WIDGET_BATTERY_STATUS=y
 CONFIG_ZMK_WIDGET_BATTERY_STATUS=n
@@ -55,5 +75,3 @@ CONFIG_CUSTOM_WIDGET_OUTPUT_STATUS=y
 CONFIG_ZMK_WIDGET_OUTPUT_STATUS=n
 CONFIG_CUSTOM_WIDGET_LAYER_STATUS=n
 CONFIG_ZMK_WIDGET_LAYER_STATUS=n
-CONFIG_CUSTOM_WIDGET_WPM_STATUS=n
-CONFIG_ZMK_WIDGET_WPM_STATUS=n

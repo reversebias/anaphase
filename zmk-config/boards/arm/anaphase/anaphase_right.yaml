@@ -1,0 +1,15 @@
+identifier: anaphase_right
+name: anaphase right
+type: keyboard
+arch: arm
+toolchain:
+  - zephyr
+  - gnuarmemb
+supported:
+  - gpio
+  - spi
+  - usb_device
+  - nvs
+  - kscan
+  - ble
+  - adc

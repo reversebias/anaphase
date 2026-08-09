@@ -1,0 +1,5 @@
+# Build matrix for the shared ZMK user-config workflow.
+# Board IDs = the *_defconfig basenames under zmk-config/boards/arm/anaphase/.
+include:
+  - board: anaphase_left
+  - board: anaphase_right
