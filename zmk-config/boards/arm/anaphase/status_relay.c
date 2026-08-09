@@ -125,6 +125,17 @@ static struct {
 
 // -1 = unknown (before first relay); otherwise last mirrored 0/1.
 static int8_t mirrored_central_active = -1;
+static int64_t last_relay_uptime;
+
+// Consider the mirrored flag stale if the central hasn't been heard from in
+// two refresh periods + slack: a dead split link must never hold the
+// display awake. (The central proves liveness every 15s via the relay's
+// refresh timer, state change or not.)
+#define RELAY_FRESH_MS (35 * MSEC_PER_SEC)
+
+static inline bool relay_is_fresh(void) {
+    return (k_uptime_get() - last_relay_uptime) < RELAY_FRESH_MS;
+}
 
 bool peripheral_status_relay_valid(void) { return relay_state.valid; }
 uint8_t peripheral_status_relay_layer_id(void) { return relay_state.layer_id; }
@@ -135,6 +146,7 @@ static int on_keymap_binding_pressed(struct zmk_behavior_binding *binding,
     relay_state.layer_id = binding->param1;
     relay_state.profile_index = binding->param2 & 0xFF;
     relay_state.valid = true;
+    last_relay_uptime = k_uptime_get();
 
     raise_zmk_peripheral_status_relay_changed((struct zmk_peripheral_status_relay_changed){
         .layer_id = relay_state.layer_id,
@@ -154,6 +166,61 @@ static int on_keymap_binding_pressed(struct zmk_behavior_binding *binding,
 
     return ZMK_BEHAVIOR_OPAQUE;
 }
+
+/*
+ * The local activity.c only watches this half's keys, so 60s after the last
+ * RIGHT-side keypress it raises IDLE and blanks the display — even while the
+ * central is active from left-side typing (the mirror's change-detector
+ * stays silent because the central's state didn't change). Counter it: when
+ * a local IDLE lands while the mirrored central state is active and fresh,
+ * re-assert ACTIVE from a deferred work item (deferred to avoid re-entrant
+ * event raising; the re-raised ACTIVE hits this listener too, but is a
+ * no-op). Worst case is a barely-visible blink as the display blanks and
+ * immediately unblanks once per local-idle expiry.
+ *
+ * The override is edge-triggered but the stale condition is a state, so a
+ * watchdog re-checks freshness at the deadline: if the central went quiet
+ * AFTER an override kept the screen on (no further local IDLE would ever
+ * arrive to re-evaluate), the watchdog drops the flag and blanks. While
+ * relays keep arriving it just pushes itself forward.
+ */
+
+static void reassert_active_cb(struct k_work *work) {
+    raise_zmk_activity_state_changed(
+        (struct zmk_activity_state_changed){.state = ZMK_ACTIVITY_ACTIVE});
+}
+
+static K_WORK_DELAYABLE_DEFINE(reassert_active_work, reassert_active_cb);
+
+static void stale_watchdog_cb(struct k_work *work) {
+    if (mirrored_central_active != 1) {
+        return; // central went idle properly; normal blanking already applies
+    }
+    int64_t remaining = (last_relay_uptime + RELAY_FRESH_MS) - k_uptime_get();
+    if (remaining > 0) {
+        k_work_reschedule(k_work_delayable_from_work(work), K_MSEC(remaining));
+        return;
+    }
+    // Central went quiet while claiming active: drop the claim and blank.
+    mirrored_central_active = 0;
+    raise_zmk_activity_state_changed(
+        (struct zmk_activity_state_changed){.state = ZMK_ACTIVITY_IDLE});
+}
+
+static K_WORK_DELAYABLE_DEFINE(stale_watchdog_work, stale_watchdog_cb);
+
+static int relay_activity_listener(const zmk_event_t *eh) {
+    struct zmk_activity_state_changed *ev = as_zmk_activity_state_changed(eh);
+    if (ev != NULL && ev->state == ZMK_ACTIVITY_IDLE && mirrored_central_active == 1 &&
+        relay_is_fresh()) {
+        k_work_reschedule(&reassert_active_work, K_MSEC(50));
+        k_work_reschedule(&stale_watchdog_work, K_MSEC(RELAY_FRESH_MS));
+    }
+    return ZMK_EV_EVENT_BUBBLE;
+}
+
+ZMK_LISTENER(relay_activity, relay_activity_listener);
+ZMK_SUBSCRIPTION(relay_activity, zmk_activity_state_changed);
 
 static int on_keymap_binding_released(struct zmk_behavior_binding *binding,
                                       struct zmk_behavior_binding_event event) {
