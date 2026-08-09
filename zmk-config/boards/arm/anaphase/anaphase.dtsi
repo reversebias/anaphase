@@ -61,10 +61,19 @@
         data_cmd-gpios = <&gpio0 4 GPIO_ACTIVE_HIGH>;
         reset-gpios = <&gpio0 12 GPIO_ACTIVE_LOW>;
         spi-max-frequency = <8000000>;
-        // Non-standard 96x48 panel: geometry + multiplex-ratio/prechargep/
+        // Non-standard panel, 64x48 *visible*: multiplex-ratio/prechargep/
         // com-invdir/segment-remap below were tuned by trial in 2021
         // (commits 9f465ef..d633f66). Do not "normalise" to 128x64 values.
-        width = <96>;
+        //
+        // width is deliberately 128 = the full controller RAM, of which the
+        // glass shows a 64-column window covering (roughly) the framebuffer
+        // range x=32..95 — which is why every widget is anchored at x=32.
+        // The 2021 value of 96 left RAM columns >=96 unwritten, and the
+        // window edge shows ~4 of them: power-on garbage, invisible for four
+        // years under the dark theme, exposed as a lit 4px bar by the LVGL 8
+        // migration. Rendering all 128 columns keeps every column the window
+        // can reach painted. Content position on glass is unchanged.
+        width = <128>;
         height = <48>;
         segment-offset = <0>;
         page-offset = <0>;

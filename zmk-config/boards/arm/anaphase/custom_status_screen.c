@@ -26,8 +26,10 @@ static struct zmk_widget_layer_status layer_status_widget;
 
 /*
  * 96x48 text-only layout, UNSCII-8 theme font (set via Kconfig).
- * Rows at x=32: name(1) / status(11) / battery(21) / layer(41).
+ * Rows at x=32: name(1) / status(11) / battery(21) / layer(39).
  * y=31 was the WPM counter, retired in the 2026 v0.3.0 migration.
+ * Layer row is 39 (was 41): lv_font_unscii_8 declares line_height 9 in
+ * LVGL 8 (was 8 in LVGL 7), and 39+9 = 48 exactly.
  */
 lv_obj_t *zmk_display_status_screen() {
     lv_obj_t *screen;
@@ -47,7 +49,7 @@ lv_obj_t *zmk_display_status_screen() {
 
 #if IS_ENABLED(CONFIG_CUSTOM_WIDGET_LAYER_STATUS)
     zmk_widget_layer_status_init(&layer_status_widget, screen);
-    lv_obj_align(zmk_widget_layer_status_obj(&layer_status_widget), LV_ALIGN_TOP_LEFT, 32, 41);
+    lv_obj_align(zmk_widget_layer_status_obj(&layer_status_widget), LV_ALIGN_TOP_LEFT, 32, 39);
 #endif
 
     return screen;
