@@ -41,7 +41,8 @@ CONFIG_ZMK_DISPLAY_STATUS_SCREEN_CUSTOM=y
 CONFIG_ZMK_LV_FONT_DEFAULT_SMALL_UNSCII_8=y
 
 # --- per-half widget selection ---
-# Peripherals cannot see layer/endpoint state over the split GATT service,
-# so the right half shows split-link status + battery only.
+# Layer name + profile nickname arrive from the central via the status
+# relay (ANAPHASE_STATUS_RELAY); split-link status + battery are local.
 CONFIG_CUSTOM_WIDGET_BATTERY_STATUS=y
 CONFIG_CUSTOM_WIDGET_OUTPUT_STATUS=y
+CONFIG_CUSTOM_WIDGET_LAYER_STATUS=y

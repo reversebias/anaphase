@@ -13,6 +13,21 @@ LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
 #include "output_status.h"
 #include <zmk/event_manager.h>
 
+/*
+ * Per-host nicknames for the 5 BLE profiles — shown on the central directly,
+ * and on the peripheral via the status relay. This table is the sole record
+ * of the mapping — there is no upstream profile-naming feature (v0.3.0 has
+ * an empty name slot in struct zmk_ble_profile, but nothing ever writes it).
+ * Do not refactor away.
+ */
+static const char name_array[5][8] = {
+    {"HOME PC"},
+    {"WORK PC"},
+    {"TABLET"},
+    {"PHONE"},
+    {"MISC"}
+};
+
 #if IS_ENABLED(CONFIG_ZMK_SPLIT_ROLE_CENTRAL)
 
 /*
@@ -28,20 +43,6 @@ LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
 #include <zmk/usb.h>
 #include <zmk/ble.h>
 #include <zmk/endpoints.h>
-
-/*
- * Per-host nicknames for the 5 BLE profiles. This table is the sole record
- * of the mapping — there is no upstream profile-naming feature (v0.3.0 has
- * an empty name slot in struct zmk_ble_profile, but nothing ever writes it).
- * Do not refactor away.
- */
-static const char name_array[5][8] = {
-    {"HOME PC"},
-    {"WORK PC"},
-    {"TABLET"},
-    {"PHONE"},
-    {"MISC"}
-};
 
 static sys_slist_t widgets = SYS_SLIST_STATIC_INIT(&widgets);
 
@@ -112,23 +113,36 @@ ZMK_SUBSCRIPTION(widget_output_status, zmk_ble_active_profile_changed);
 
 #include <zmk/split/bluetooth/peripheral.h>
 #include <zmk/events/split_peripheral_status_changed.h>
+#include "../peripheral_status_relay.h"
 
 static sys_slist_t widgets = SYS_SLIST_STATIC_INIT(&widgets);
 
 struct output_status_state {
     bool connected;
+    bool relay_valid;
+    uint8_t profile_index;
 };
 
 static struct output_status_state get_state(const zmk_event_t *_eh) {
     return (struct output_status_state){
         .connected = zmk_split_bt_peripheral_is_connected(),
+        .relay_valid = peripheral_status_relay_valid(),
+        .profile_index = peripheral_status_relay_profile_index(),
     };
 }
 
 static void set_status_symbol(lv_obj_t *status_label, lv_obj_t *name_label,
                               struct output_status_state state) {
     lv_label_set_text(status_label, state.connected ? "PAIRED" : "WAITING");
-    lv_label_set_text(name_label, "ANAPHASE");
+
+    // Name row: the central's active profile nickname, via the status relay.
+    // Falls back to the static name until the first relay lands (or if the
+    // central runs a build without the relay).
+    if (state.relay_valid && state.profile_index < ARRAY_SIZE(name_array)) {
+        lv_label_set_text(name_label, name_array[state.profile_index]);
+    } else {
+        lv_label_set_text(name_label, "ANAPHASE");
+    }
 }
 
 static void output_status_update_cb(struct output_status_state state) {
@@ -141,6 +155,7 @@ static void output_status_update_cb(struct output_status_state state) {
 ZMK_DISPLAY_WIDGET_LISTENER(widget_output_status, struct output_status_state,
                             output_status_update_cb, get_state)
 ZMK_SUBSCRIPTION(widget_output_status, zmk_split_peripheral_status_changed);
+ZMK_SUBSCRIPTION(widget_output_status, zmk_peripheral_status_relay_changed);
 
 #endif /* IS_ENABLED(CONFIG_ZMK_SPLIT_ROLE_CENTRAL) */
 

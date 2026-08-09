@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: MIT
+#
+# Carrier behavior for the anaphase peripheral status relay: the central
+# invokes this on the peripheral over the stock split RUN_BEHAVIOR channel
+# (the same mechanism as &bootloader locality), with param1 = layer id and
+# param2 = active BLE profile index. Never bound in a keymap.
+
+description: anaphase peripheral status relay (central -> peripheral)
+
+compatible: "anaphase,behavior-status-relay"
+
+include: two_param.yaml

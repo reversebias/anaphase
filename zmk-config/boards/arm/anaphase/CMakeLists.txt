@@ -5,6 +5,8 @@
 # replacing the old hand-rolled uf2conv.py post-build hook.
 # DC/DC setup moved from board.c to Kconfig (SOC_DCDC_NRF52X_HV).
 
+target_sources_ifdef(CONFIG_ANAPHASE_STATUS_RELAY app PRIVATE status_relay.c)
+
 if(CONFIG_ZMK_DISPLAY)
   target_sources_ifdef(CONFIG_CUSTOM_WIDGET_BATTERY_STATUS app PRIVATE widgets/battery_status.c)
   target_sources_ifdef(CONFIG_CUSTOM_WIDGET_OUTPUT_STATUS app PRIVATE widgets/output_status.c)

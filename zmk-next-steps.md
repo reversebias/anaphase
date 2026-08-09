@@ -51,7 +51,14 @@ Bonus once running: layer *renaming* at runtime (`ZMK_KEYMAP_SETTINGS_STORAGE`),
 and it renders the physical layout — which is most of the work toward publishing
 the board upstream if that ever appeals.
 
-## 3. Layer name on the right half — **not possible upstream, custom work**
+## 3. Layer name on the right half — ✅ DONE 2026-08-09, verified on hardware
+(Implemented per the DIY spec below, extended twice: also relays the active
+profile nickname, and mirrors the central's activity state so the right OLED
+wakes on left-half keypresses and blanks on whole-keyboard idle — with a
+freshness watchdog so a dead left half can't pin the screen on (verified on
+hardware: right blanked ~50s after left power-off). See status_relay.c /
+stat_rly behavior on peripheral-status-relay. Kill switch:
+CONFIG_ANAPHASE_STATUS_RELAY=n. The v0.4 re-port risk below stands.)
 
 Answer to "was this possible now?": **no** — verified at v0.3.0 the split GATT service
 still has no layer characteristic (six characteristics, none carry layer or endpoint
