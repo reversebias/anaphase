@@ -2,3 +2,16 @@
 hardware/kicad_5.99/.xdp-anaphase.pro-tgFd8n
 zmk-config/boards/arm/anaphase/widgets/temp
 .vscode/settings.json
+
+# macOS / KiCad noise
+.DS_Store
+hardware/kicad_5.99/*.lck
+
+# west workspace (created by `west init -l zmk-config` for local builds)
+.west/
+zmk/
+zephyr/
+modules/
+tools/
+bootloader/
+build/

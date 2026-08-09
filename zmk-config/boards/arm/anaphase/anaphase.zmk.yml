@@ -1,0 +1,15 @@
+file_format: "1"
+id: anaphase
+name: anaphase
+url: https://github.com/reversebias/anaphase
+type: board
+arch: arm
+features:
+  - keys
+  - display
+outputs:
+  - usb
+  - ble
+siblings:
+  - anaphase_left
+  - anaphase_right

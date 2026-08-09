@@ -7,6 +7,7 @@
 /dts-v1/;
 #include <nordic/nrf52840_qiaa.dtsi>
 #include <dt-bindings/zmk/matrix_transform.h>
+#include "anaphase-pinctrl.dtsi"
 
 / {
     model = "anaphase";
@@ -16,11 +17,19 @@
         zephyr,code-partition = &code_partition;
         zephyr,sram = &sram0;
         zephyr,flash = &flash0;
+        // ZMK >= mid-2022 finds the panel via this chosen node; before that it
+        // was looked up by device name ("DISPLAY"). Without this line the
+        // display subsystem fails to compile.
+        zephyr,display = &oled;
         zmk,kscan = &kscan0;
         zmk,matrix_transform = &transform;
         zmk,battery = &vbatt;
     };
 #define K(n) RC(0,n)
+    // columns/rows here describe the *keymap grid*, not the kscan (which is
+    // direct-wired, 1 row x 42 "columns"). This works because direct kscan
+    // always reports row 0, so the lookup index (row*columns)+col == col.
+    // Load-bearing coincidence — leave as is.
     transform: transform {
         compatible = "zmk,matrix-transform";
         columns = <12>;
@@ -35,28 +44,26 @@
 
     vbatt: vbatt {
         compatible = "zmk,battery-nrf-vddh";
-        label = "BATTERY";
     };
 };
 
 &spi0 {
     compatible = "nordic,nrf-spim";
     status = "okay";
-    sck-pin = <8>;
-    mosi-pin = <6>;
+    pinctrl-0 = <&spi0_default>;
+    pinctrl-1 = <&spi0_sleep>;
+    pinctrl-names = "default", "sleep";
     cs-gpios = <&gpio0 7 GPIO_ACTIVE_LOW>;
-    clock-frequency = <8000000>;
-    miso-pull-down;
-    // unused pin, but needed by SPI definition
-    miso-pin = <11>;
 
     oled: ssd1306@0 {
         compatible = "solomon,ssd1306fb";
         reg = <0>;
-        label = "DISPLAY";
         data_cmd-gpios = <&gpio0 4 GPIO_ACTIVE_HIGH>;
         reset-gpios = <&gpio0 12 GPIO_ACTIVE_LOW>;
         spi-max-frequency = <8000000>;
+        // Non-standard 96x48 panel: geometry + multiplex-ratio/prechargep/
+        // com-invdir/segment-remap below were tuned by trial in 2021
+        // (commits 9f465ef..d633f66). Do not "normalise" to 128x64 values.
         width = <96>;
         height = <48>;
         segment-offset = <0>;

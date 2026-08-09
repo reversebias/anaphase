@@ -52,7 +52,7 @@
         compatible = "zmk,keymap";
 
         BASE {
-            label = "BASE";
+            display-name = "BASE";
             bindings = <
 //  1                  2         3       4        5     6        7         8         9         10      11    12                   
 &mt LSHFT ESC      &kp Q     &kp P   &kp Y    &kp C &kp B    &kp V     &kp M     &kp U     &kp Z   &kp L  &kp DEL 
@@ -64,7 +64,7 @@
         };
 
         SHIFT {
-            label = "SHIFT";
+            display-name = "SHIFT";
             bindings = <
 // 1               2             3           4            5         6            7            8             9             10          11         12                   
 &kp LS(ESC) &kp LS(Q)     &kp LS(P)   &kp LS(Y)    &kp LS(C) &kp LS(B)    &kp LS(V)    &kp LS(M)     &kp LS(U)     &kp LS(Z)   &kp LS(L)  &kp LS(DEL) 
@@ -76,7 +76,7 @@
         };
 
         FUNC {
-            label = "FUNC";
+            display-name = "FUNC";
             bindings = <
 //  1         2        3         4        5         6        7          8      9      10     11        12                   
 &kp TILDE &kp AMPS &kp PRCNT &kp UP   &kp CARET &kp PIPE &kp LBKT   &kp N7 &kp N8 &kp N9 &kp MINUS &kp PG_UP 
@@ -88,7 +88,7 @@
         };
 
         FNSHFT {
-            label = "FUNCSHFT";
+            display-name = "FUNCSHFT";
             bindings = <
 //  1     2         3             4            5         6         7        8      9      10     11      12                   
 &kp GRAVE &none &kp PSCRN     &kp LS(UP)   &none         &none &kp RBKT &kp F7 &kp F8 &kp F9 &kp F10 &kp HOME
@@ -100,7 +100,7 @@
         };
 
         SYS {
-            label = "SYS";
+            display-name = "SYS";
             bindings = <
 //1        2            3            4            5            6            7     8     9     10    11    12                   
 &bt BT_CLR &bt BT_SEL 0 &bt BT_SEL 1 &bt BT_SEL 2 &bt BT_SEL 3 &bt BT_SEL 4 &none &none &none &none &none &none                

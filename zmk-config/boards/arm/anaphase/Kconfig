@@ -1,7 +1,21 @@
 # SPDX-License-Identifier: MIT
 
+# Main (REG1) DC/DC converter. Deliberately default n: the original 2021
+# config never enabled this (the old `depends on BOARD_ANAPHASE` referenced a
+# nonexistent symbol, so it was unselectable), the shipped firmware was
+# power-validated in that state, and the E73 module does not bond out
+# DCC/DEC4 so buck-mode support for this stage is unverified.
 config BOARD_ENABLE_DCDC
 	bool "Enable DCDC mode"
 	select SOC_DCDC_NRF52X
+	default n
+	depends on (BOARD_ANAPHASE_LEFT || BOARD_ANAPHASE_RIGHT)
+
+# High-voltage (REG0) DC/DC converter, LiPo -> VDDH -> 1V8. Default y:
+# this replaces the removed board.c, which force-enabled it on every boot
+# since 2021. The DCCH inductor (L1/L2, 10uH) is fitted on the PCB.
+config BOARD_ENABLE_DCDC_HV
+	bool "High voltage DCDC converter"
+	select SOC_DCDC_NRF52X_HV
 	default y
-	depends on BOARD_ANAPHASE
+	depends on (BOARD_ANAPHASE_LEFT || BOARD_ANAPHASE_RIGHT)

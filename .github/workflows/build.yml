@@ -1,0 +1,11 @@
+name: Build ZMK firmware
+
+on: [push, pull_request, workflow_dispatch]
+
+jobs:
+  build:
+    # Pinned to v0.3.0 so the workflow's toolchain matches the manifest in
+    # zmk-config/west.yml. Do not switch to @main without also moving the manifest.
+    uses: zmkfirmware/zmk/.github/workflows/build-user-config.yml@v0.3.0
+    with:
+      config_path: zmk-config

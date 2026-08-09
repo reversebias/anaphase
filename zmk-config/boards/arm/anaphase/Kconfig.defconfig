@@ -5,6 +5,17 @@ if BOARD_ANAPHASE_LEFT
 config ZMK_KEYBOARD_NAME
     default "anaphase"
 
+# Left half is the BLE central. (Old-name alias ZMK_SPLIT_BLE_ROLE_CENTRAL
+# still exists at v0.3.0 but new configs should set this symbol.)
+config ZMK_SPLIT_ROLE_CENTRAL
+    default y
+
+# USB HID output is central-only at v0.3.0 (ZMK_USB now depends on
+# ZMK_SPLIT_ROLE_CENTRAL). The right half keeps the bare USB device stack
+# for charge detection — see anaphase_right_defconfig.
+config ZMK_USB
+    default y
+
 endif # BOARD_ANAPHASE_LEFT
 
 if BOARD_ANAPHASE_RIGHT
@@ -20,7 +31,7 @@ config BOARD
     default "anaphase"
 
 config ZMK_SPLIT
-	default y
+    default y
 
 if USB
 
@@ -38,31 +49,27 @@ config BT_CTLR
 config ZMK_BLE
     default y
 
-config ZMK_USB
-    default y
-
+# Battery is sensed on VDDH (LiPo direct to VDDH, SAADC internal VDDHDIV5).
 config ZMK_BATTERY_NRF_VDDH
     default y
 
 config ZMK_DISPLAY
-	select LVGL_FONT_UNSCII_8
-    select LVGL_USE_LABEL
-    select ZMK_WPM
+    select LV_FONT_UNSCII_8
+    select LV_USE_LABEL
 
 choice ZMK_DISPLAY_STATUS_SCREEN
-	default ZMK_DISPLAY_STATUS_SCREEN_CUSTOM
+    default ZMK_DISPLAY_STATUS_SCREEN_CUSTOM
 
 endchoice
-    
+
 if ZMK_DISPLAY
 
-choice LVGL_THEME_DEFAULT_FONT_NORMAL
-    default LVGL_THEME_DEFAULT_FONT_NORMAL_UNSCII_8
-
-endchoice
-
-choice LVGL_THEME_DEFAULT_FONT_SMALL
-    default LVGL_THEME_DEFAULT_FONT_SMALL_UNSCII_8
+# UNSCII-8 everywhere: the 96x48 text layout only fits with this font.
+# (ZMK's own default is Montserrat, which does not.)
+# The theme "small" font counterpart is set in the *_defconfig files —
+# a choice-default override here loses to ZMK's own default.
+choice LV_FONT_DEFAULT
+    default LV_FONT_DEFAULT_UNSCII_8
 
 endchoice
 
@@ -72,38 +79,31 @@ config SPI
 config SSD1306
     default y
 
-config LVGL_HOR_RES_MAX
-    default 96
-
-config LVGL_VER_RES_MAX
-    default 48
-
-config LVGL_VDB_SIZE
+# Panel resolution now comes from the width/height DT properties on the
+# ssd1306 node (the old LVGL_HOR_RES_MAX/VER_RES_MAX symbols are gone).
+config LV_Z_VDB_SIZE
     default 100
 
-config LVGL_DPI
+config LV_DPI_DEF
     default 50
 
-config LVGL_BITS_PER_PIXEL
+config LV_Z_BITS_PER_PIXEL
     default 1
 
-choice LVGL_COLOR_DEPTH
-    default LVGL_COLOR_DEPTH_1
+choice LV_COLOR_DEPTH
+    default LV_COLOR_DEPTH_1
 
 endchoice
 
 endif # ZMK_DISPLAY
 
-menuconfig CUSTOM_WIDGET_BATTERY_STATUS
-	bool "custom battery status widget"
+config CUSTOM_WIDGET_BATTERY_STATUS
+    bool "custom battery status widget"
 
-menuconfig CUSTOM_WIDGET_OUTPUT_STATUS
-	bool "custom output status widget"
+config CUSTOM_WIDGET_OUTPUT_STATUS
+    bool "custom output status widget"
 
-menuconfig CUSTOM_WIDGET_LAYER_STATUS
-	bool "custom layer status widget"
-
-menuconfig CUSTOM_WIDGET_WPM_STATUS
-	bool "custom wpm status widget"
+config CUSTOM_WIDGET_LAYER_STATUS
+    bool "custom layer status widget"
 
 endif # BOARD_ANAPHASE_LEFT || BOARD_ANAPHASE_RIGHT
