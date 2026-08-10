@@ -19,20 +19,26 @@
  *      Firefox needs its MRU ctrl-tab setting unticked)
  *    - phys-ALT held: Windows-style hold-and-cycle app switcher. Registers
  *      RIGHT cmd (so the LEFT-cmd-keyed morphs stay dormant and FUNC+arrows
- *      navigate the switcher; iTerm2's Left-Cmd->Ctrl remap unaffected) and
- *      masks ALT for the WHOLE session; cmd held until phys-ALT releases.
+ *      navigate the switcher; iTerm2's Left-Cmd->Ctrl remap unaffected);
+ *      cmd held until phys-ALT releases.
  *
- *    History: v1 wrapped this in a mod-morph for the ctrl+tab branch.
- *    Upstream mod-morph clears the global modifier mask unconditionally on
- *    every release (behavior_mod_morph.c), so the first TAB release
- *    un-masked ALT mid-session; a habitual ESC tap then sent
- *    cmd+option+esc = Force Quit. The swapper is now the mask's only owner.
+ *    ALT suppression history - two failed designs, do not regress:
+ *    v1 wrapped this in a mod-morph; upstream mod-morph clears the GLOBAL
+ *    modifier mask unconditionally on every release, un-masking ALT after
+ *    the first tab. v2 owned the mask here, but every OTHER morph release
+ *    (e.g. the FUNC+arrow morphs used to navigate the switcher) still
+ *    cleared it. Both leaked option mid-session, so a habitual ESC tap sent
+ *    cmd+option+esc = Force Quit. v3 (current): no mask at all - a synthetic
+ *    LALT-release keycode is sent at session start (refcount 1->0, OS sees
+ *    alt up for the whole session); the eventual physical release clamps at
+ *    zero in hid.c with only a log line. Nothing shared left to clobber.
  *
  *    Self-heal: hand-rolled press/release pairing is exactly the code shape
  *    that causes stuck modifiers, so a watchdog force-ends the session after
  *    5s without a TAB press. Worst case is the switcher committing early,
- *    never a stuck cmd. Known residual: the M_SHIFT prev-tab morph fired
- *    INSIDE the switcher would still clear the ALT mask (exotic; tolerated).
+ *    never a stuck cmd. Residual: the brief LGUI mask around a ctrl+tab
+ *    press can still be clobbered by a simultaneous morph release (sub-100ms
+ *    window, wrong tab action at worst; tolerated).
  */
 
 #include <zephyr/kernel.h>
@@ -127,7 +133,6 @@ static void end_swap_session(void) {
         tab_down = false;
     }
     raise_zmk_keycode_state_changed_from_encoded(RGUI, false, k_uptime_get());
-    zmk_hid_masked_modifiers_clear();
 }
 
 static void swap_heal_cb(struct k_work *work) { end_swap_session(); }
@@ -153,8 +158,10 @@ static int swap_binding_pressed(struct zmk_behavior_binding *binding,
     zmk_mod_flags_t mods = zmk_hid_get_explicit_mods();
 
     if (!swapping && (mods & MOD_LALT)) {
+        // Synthetic ALT release BEFORE swapping is set, so our own keycode
+        // listener (which ends sessions on LALT release) ignores it.
+        raise_zmk_keycode_state_changed_from_encoded(LALT, false, event.timestamp);
         swapping = true;
-        zmk_hid_masked_modifiers_set(MOD_LALT);
         raise_zmk_keycode_state_changed_from_encoded(RGUI, true, event.timestamp);
     }
 
