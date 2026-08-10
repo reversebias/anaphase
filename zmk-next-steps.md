@@ -127,6 +127,16 @@ widget skeleton now exists):
 - **Screen-estate note**: visible area is 64×48 = 6 rows of 8px text. Currently 4
   rows used (1/11/21/39). Rows at y≈29 free on left; right half uses 3.
 
+## 4.5 macOS mode — ✅ DONE 2026-08-10, verified on hardware
+(Not in the original menu; requested after a mac work laptop arrived. Branch
+macos-mode: profile-driven M-layer overlays keep Windows/Linux CTRL muscle
+memory on macOS — clipboard/tabs/app-switcher/word-nav/word-delete/Spotlight/
+screenshots/mod-clicks. Profiles 2/3 = mac, USB = PC. Kill switch:
+CONFIG_ANAPHASE_MACOS_MODE=n. The Ctrl+Backspace word-delete from §5 below
+shipped as part of this (mac side; PC side needs nothing). Traps documented
+in-tree: Kconfig first-default race, combo highest-layer filtering, and the
+mod-morph global-mask clobber that took the tab swapper four versions.)
+
 ## 5. Keymap niceties (from the report, C3)
 
 **Effort: minutes each. Risk: behavioural — tune on the daily driver carefully.**
