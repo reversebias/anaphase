@@ -36,7 +36,9 @@
  *    Self-heal: hand-rolled press/release pairing is exactly the code shape
  *    that causes stuck modifiers, so a watchdog force-ends the session after
  *    5s without a TAB press. Worst case is the switcher committing early,
- *    never a stuck cmd. Residual: the brief LGUI mask around a ctrl+tab
+ *    never a stuck cmd. The watchdog path re-presses ALT synthetically
+ *    (phys-ALT is necessarily still down there), so post-heal TAB opens a
+ *    fresh session rather than typing a stray tab. Residual: the brief LGUI mask around a ctrl+tab
  *    press can still be clobbered by a simultaneous morph release (sub-100ms
  *    window, wrong tab action at worst; tolerated).
  */
@@ -121,7 +123,7 @@ static bool swapping;
 static bool tab_down;
 static bool ctrl_tab; // current TAB press is the masked ctrl+tab variant
 
-static void end_swap_session(void) {
+static void end_swap_session(bool alt_still_held) {
     if (!swapping) {
         return;
     }
@@ -133,9 +135,18 @@ static void end_swap_session(void) {
         tab_down = false;
     }
     raise_zmk_keycode_state_changed_from_encoded(RGUI, false, k_uptime_get());
+
+    if (alt_still_held) {
+        // Watchdog-ended session with phys-ALT still down (had it been
+        // released, the keycode listener would have ended the session
+        // first): re-press ALT synthetically so ZMK's state matches the
+        // finger again - the next TAB then opens a fresh session instead
+        // of typing a stray tab into the committed app.
+        raise_zmk_keycode_state_changed_from_encoded(LALT, true, k_uptime_get());
+    }
 }
 
-static void swap_heal_cb(struct k_work *work) { end_swap_session(); }
+static void swap_heal_cb(struct k_work *work) { end_swap_session(true); }
 static K_WORK_DELAYABLE_DEFINE(swap_heal_work, swap_heal_cb);
 
 static int swap_keycode_listener(const zmk_event_t *eh) {
@@ -144,7 +155,7 @@ static int swap_keycode_listener(const zmk_event_t *eh) {
         if (ev != NULL && !ev->state && ev->usage_page == HID_USAGE_KEY &&
             ev->keycode == HID_USAGE_KEY_KEYBOARD_LEFTALT) {
             k_work_cancel_delayable(&swap_heal_work);
-            end_swap_session();
+            end_swap_session(false);
         }
     }
     return ZMK_EV_EVENT_BUBBLE;
