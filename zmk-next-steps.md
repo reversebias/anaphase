@@ -234,3 +234,13 @@ positions (same fingers as arrows); scroll on PG_UP/PG_DN positions;
 L/M/R click on the left thumb cluster; identical in both OS modes; combos
 supply mod-clicks. Start &tog-only (zero deps), upgrade to auto-layer
 smart-mouse later. Keymap-only, ~1h.
+
+## Unicode + 8 profiles — ✅ built 2026-08-10, macOS leg verified on hardware
+(Branch unicode-symbols: 8 BLE profiles (BT_MAX_PAIRED=9), profile_os.h
+single-source OS table, &uni step-sequencer behavior, 21-symbol palette on
+SYSTEM right hand — Greek by letter, operators by FUNC-number position.
+macOS verified end-to-end (full palette typed; required selecting the
+Unicode Hex Input source, removing US, and unticking auto-switch-per-
+document). Windows leg (EnableHexNumpad registry + logoff) and Linux leg
+(IBus) still to be tested when those machines are re-paired. Kill switch:
+CONFIG_ANAPHASE_UNICODE=n.)
