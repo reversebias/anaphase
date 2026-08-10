@@ -200,4 +200,11 @@ config ANAPHASE_STATUS_RELAY
     bool "relay layer/profile status to the peripheral display"
     default y
 
+# macOS mode: activates the M_BASE keymap overlay when the active BLE
+# profile is a mac (indices in mac_mode.c), plus the app-switcher swapper
+# behavior. Disabling leaves the M-layers dormant (pure PC behaviour).
+config ANAPHASE_MACOS_MODE
+    bool "profile-driven macOS mode (M-layers + tab swapper)"
+    default y
+
 endif # BOARD_ANAPHASE_LEFT || BOARD_ANAPHASE_RIGHT

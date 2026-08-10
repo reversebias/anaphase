@@ -38,6 +38,10 @@ CONFIG_ZMK_LV_FONT_DEFAULT_SMALL_UNSCII_8=y
 # ZMK Studio (runtime keymap editing over USB; build with the
 # studio-rpc-usb-uart snippet — see build.yaml)
 CONFIG_ZMK_STUDIO=y
+# NOTE: ZMK_KEYMAP_LAYER_REORDERING cannot be disabled (hard-selected by
+# ZMK_STUDIO at v0.3.0). DO NOT REORDER LAYERS IN STUDIO: the macOS-mode
+# overlays depend on compile-time layer index order (each M-twin directly
+# above its PC sibling). Renaming layers in Studio is fine.
 
 # --- per-half widget selection ---
 # Custom status screen: BLE profile nickname + pairing status + battery + layer

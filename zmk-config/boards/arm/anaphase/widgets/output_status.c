@@ -20,12 +20,14 @@ LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
  * an empty name slot in struct zmk_ble_profile, but nothing ever writes it).
  * Do not refactor away.
  */
-static const char name_array[5][8] = {
+// 8 visible chars max (64px / 8px UNSCII-8). Indices 2 and 3 are the mac
+// profiles - mac_mode.c's ANAPHASE_MAC_PROFILES must track any reorder here.
+static const char name_array[5][9] = {
     {"HOME PC"},
-    {"WORK PC"},
-    {"TABLET"},
-    {"PHONE"},
-    {"MISC"}
+    {"MISC PC"},
+    {"WORK MAC"},
+    {"MISC MAC"},
+    {"ANDROID"}
 };
 
 #if IS_ENABLED(CONFIG_ZMK_SPLIT_ROLE_CENTRAL)
