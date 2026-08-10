@@ -11,23 +11,28 @@
  *    PC mode (BIOS use). The M-SHIFT/M-FUNC/M-FNSHFT overlays follow via
  *    conditional_layers in the keymap.
  *
- * 2. mac_swap behavior (TAB cell on M_BASE via mm_tab_mac): Windows-style
- *    hold-and-cycle app switching. First TAB press with phys-ALT held
- *    registers RIGHT cmd (right so the LEFT-cmd-keyed arrow/tab morphs stay
- *    dormant during the switcher, and so iTerm2's Left-Cmd->Ctrl remap is
- *    unaffected) and masks ALT for a clean switcher; cmd is held until
- *    phys-ALT releases. TAB press/release pass through normally, so holding
- *    TAB autorepeats in the switcher.
+ * 2. mac_swap behavior (bound directly to the TAB cell on M_BASE): owns ALL
+ *    tab semantics and the modifier-mask lifecycle.
+ *    - plain TAB alone
+ *    - phys-CTRL (= left cmd) held: emits ctrl+tab, cmd masked (in-app tab
+ *      cycling; discrete taps - browsers in strip order cycle correctly,
+ *      Firefox needs its MRU ctrl-tab setting unticked)
+ *    - phys-ALT held: Windows-style hold-and-cycle app switcher. Registers
+ *      RIGHT cmd (so the LEFT-cmd-keyed morphs stay dormant and FUNC+arrows
+ *      navigate the switcher; iTerm2's Left-Cmd->Ctrl remap unaffected) and
+ *      masks ALT for the WHOLE session; cmd held until phys-ALT releases.
  *
- *    Self-heal: this is a hand-rolled press/release pairing - exactly the
- *    code shape that causes stuck modifiers when buggy - so a watchdog
- *    force-ends the session after 5s without a TAB press. Worst case is the
- *    switcher committing early, never a stuck cmd.
+ *    History: v1 wrapped this in a mod-morph for the ctrl+tab branch.
+ *    Upstream mod-morph clears the global modifier mask unconditionally on
+ *    every release (behavior_mod_morph.c), so the first TAB release
+ *    un-masked ALT mid-session; a habitual ESC tap then sent
+ *    cmd+option+esc = Force Quit. The swapper is now the mask's only owner.
  *
- *    Known cosmetic limitation: mod-morph masking is a global set/clear, so
- *    a morph firing mid-session (e.g. CTRL+TAB inside the switcher) clears
- *    the ALT mask on its release; the switcher then sees option held, which
- *    macOS tolerates.
+ *    Self-heal: hand-rolled press/release pairing is exactly the code shape
+ *    that causes stuck modifiers, so a watchdog force-ends the session after
+ *    5s without a TAB press. Worst case is the switcher committing early,
+ *    never a stuck cmd. Known residual: the M_SHIFT prev-tab morph fired
+ *    INSIDE the switcher would still clear the ALT mask (exotic; tolerated).
  */
 
 #include <zephyr/kernel.h>
@@ -108,6 +113,7 @@ SYS_INIT(mac_mode_init, APPLICATION, 99);
 
 static bool swapping;
 static bool tab_down;
+static bool ctrl_tab; // current TAB press is the masked ctrl+tab variant
 
 static void end_swap_session(void) {
     if (!swapping) {
@@ -144,14 +150,29 @@ ZMK_SUBSCRIPTION(mac_swap_kc, zmk_keycode_state_changed);
 
 static int swap_binding_pressed(struct zmk_behavior_binding *binding,
                                 struct zmk_behavior_binding_event event) {
-    if (!swapping && (zmk_hid_get_explicit_mods() & MOD_LALT)) {
+    zmk_mod_flags_t mods = zmk_hid_get_explicit_mods();
+
+    if (!swapping && (mods & MOD_LALT)) {
         swapping = true;
         zmk_hid_masked_modifiers_set(MOD_LALT);
         raise_zmk_keycode_state_changed_from_encoded(RGUI, true, event.timestamp);
     }
 
     if (swapping) {
+        // Session wins over the ctrl+tab branch: cmd+tab continues cycling.
         k_work_reschedule(&swap_heal_work, SWAP_HEAL_TIMEOUT);
+        tab_down = true;
+        raise_zmk_keycode_state_changed_from_encoded(TAB, true, event.timestamp);
+        return ZMK_BEHAVIOR_OPAQUE;
+    }
+
+    if (mods & MOD_LGUI) {
+        // CTRL+TAB -> ctrl+tab: mask the cmd, emit tab with implicit ctrl.
+        ctrl_tab = true;
+        zmk_hid_masked_modifiers_set(MOD_LGUI);
+        tab_down = true;
+        raise_zmk_keycode_state_changed_from_encoded(LC(TAB), true, event.timestamp);
+        return ZMK_BEHAVIOR_OPAQUE;
     }
 
     tab_down = true;
@@ -161,8 +182,18 @@ static int swap_binding_pressed(struct zmk_behavior_binding *binding,
 
 static int swap_binding_released(struct zmk_behavior_binding *binding,
                                  struct zmk_behavior_binding_event event) {
-    if (tab_down) {
-        tab_down = false;
+    if (!tab_down) {
+        return ZMK_BEHAVIOR_OPAQUE;
+    }
+    tab_down = false;
+
+    if (ctrl_tab) {
+        ctrl_tab = false;
+        raise_zmk_keycode_state_changed_from_encoded(LC(TAB), false, event.timestamp);
+        // We own the mask; ctrl_tab never coexists with a session, so a
+        // full clear is correct here.
+        zmk_hid_masked_modifiers_clear();
+    } else {
         raise_zmk_keycode_state_changed_from_encoded(TAB, false, event.timestamp);
     }
     return ZMK_BEHAVIOR_OPAQUE;

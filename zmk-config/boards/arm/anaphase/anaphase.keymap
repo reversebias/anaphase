@@ -61,17 +61,6 @@
             bindings = <&kp>, <&kp>;
         };
 
-        // TAB on M_BASE. Default branch is the app-switcher swapper
-        // (mac_mode.c): plain TAB alone, cmd-held switcher while phys-ALT is
-        // down. With phys-CTRL (= left cmd) held it morphs to a literal
-        // ctrl+tab for in-app tab cycling, cmd masked.
-        mm_tab_mac: mm_tab_mac {
-            compatible = "zmk,behavior-mod-morph";
-            #binding-cells = <0>;
-            bindings = <&mac_swap>, <&kp LC(TAB)>;
-            mods = <(MOD_LGUI)>;
-        };
-
         // Shift-layer TAB on M_SHIFT: CTRL+SHIFT+TAB -> ctrl+shift+tab
         // (previous tab). Without this, SHIFT's hardcoded LS(TAB) plus the
         // cmd from M_BASE would hit the reverse app switcher.
@@ -146,7 +135,13 @@
             mods = <(MOD_LGUI)>;
         };
 
-        // App-switcher swapper, driver in mac_mode.c (central-only).
+        // TAB on M_BASE, driver in mac_mode.c (central-only). Owns ALL tab
+        // semantics AND the modifier-mask lifecycle: plain TAB alone,
+        // ctrl+tab when phys-CTRL (= left cmd) is held, cmd-held app
+        // switcher while phys-ALT is down. Deliberately NOT wrapped in a
+        // mod-morph: upstream mod-morph clears the global modifier mask
+        // unconditionally on every release, which un-masked ALT mid-switcher
+        // and made a habitual ESC tap fire cmd+option+esc (Force Quit).
         mac_swap: mac_swap {
             compatible = "anaphase,behavior-mac-tab-swapper";
             #binding-cells = <0>;
@@ -235,7 +230,7 @@
             bindings = <
 //  1                  2      3      4      5      6         7      8      9      10     11     12
 &trans             &trans &trans &trans &trans &trans    &trans &trans &trans &trans &trans &trans
-&mt LGUI C_VOL_UP  &trans &trans &trans &trans &trans    &trans &trans &trans &trans &trans &mm_tab_mac
+&mt LGUI C_VOL_UP  &trans &trans &trans &trans &trans    &trans &trans &trans &trans &trans &mac_swap
 &trans             &trans &trans &trans &trans &trans    &trans &trans &trans &trans &trans &ht_spot RGUI LG(SPACE)
                          &mm_bspc_mac &trans &trans      &trans &trans &trans
             >;
