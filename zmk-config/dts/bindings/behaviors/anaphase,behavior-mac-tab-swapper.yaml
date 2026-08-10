@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: MIT
+#
+# Windows-style hold-and-cycle app switcher for macOS mode: bound to the TAB
+# cell on M_BASE (as mm_tab_mac's default branch). Plain TAB alone; with
+# phys-ALT held, holds right-cmd across TAB taps until ALT releases.
+# Driver: mac_mode.c (central only).
+
+description: anaphase macOS app-switcher tab swapper
+
+compatible: "anaphase,behavior-mac-tab-swapper"
+
+include: zero_param.yaml

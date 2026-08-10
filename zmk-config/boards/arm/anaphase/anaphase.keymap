@@ -3,12 +3,26 @@
 #include <dt-bindings/zmk/bt.h>
 #include <dt-bindings/zmk/outputs.h>
 
-// Layers
-#define BASE 0
-#define SHIFT 1
-#define FUNC 2
-#define FNSHFT 3
-#define SYS 4
+/*
+ * Layers. M-* layers are sparse macOS overlays: only the mac-specific cells
+ * are bound, everything else is &trans falling through to the same-named PC
+ * layer underneath (M-layer indices sit directly above their PC siblings).
+ *
+ * M_BASE is activated by mac_mode.c when the active BLE profile is a mac
+ * (see ANAPHASE_MAC_PROFILES there); the M-SHIFT/M-FUNC/M-FNSHFT overlays
+ * compose via conditional_layers below. NEVER bind &mo/&tog to an M-layer:
+ * the conditional-layer engine force-deactivates then-layers and will fight
+ * any manual activation.
+ */
+#define BASE     0
+#define M_BASE   1
+#define SHIFT    2
+#define M_SHIFT  3
+#define FUNC     4
+#define M_FUNC   5
+#define FNSHFT   6
+#define M_FNSHFT 7
+#define SYS      8
 
 / {
     conditional_layers {
@@ -17,21 +31,154 @@
             if-layers = <SHIFT FUNC>;
             then-layer = <FNSHFT>;
         };
+        mac_shift {
+            if-layers = <M_BASE SHIFT>;
+            then-layer = <M_SHIFT>;
+        };
+        mac_func {
+            if-layers = <M_BASE FUNC>;
+            then-layer = <M_FUNC>;
+        };
+        // Conditions on the primitive layers, not on FNSHFT, so this never
+        // depends on conditional-layer chaining order.
+        mac_fnshft {
+            if-layers = <M_BASE SHIFT FUNC>;
+            then-layer = <M_FNSHFT>;
+        };
+    };
+};
+
+/ {
+    behaviors {
+        // GUI key on M_BASE: hold = right cmd (kept distinct from left cmd so
+        // iTerm2's Left-Cmd->Ctrl remap leaves it usable as real cmd), tap =
+        // Spotlight. Same timing as the &mt mods.
+        ht_spot: ht_spot {
+            compatible = "zmk,behavior-hold-tap";
+            #binding-cells = <2>;
+            tapping-term-ms = <200>;
+            flavor = "hold-preferred";
+            bindings = <&kp>, <&kp>;
+        };
+
+        // TAB on M_BASE. Default branch is the app-switcher swapper
+        // (mac_mode.c): plain TAB alone, cmd-held switcher while phys-ALT is
+        // down. With phys-CTRL (= left cmd) held it morphs to a literal
+        // ctrl+tab for in-app tab cycling, cmd masked.
+        mm_tab_mac: mm_tab_mac {
+            compatible = "zmk,behavior-mod-morph";
+            #binding-cells = <0>;
+            bindings = <&mac_swap>, <&kp LC(TAB)>;
+            mods = <(MOD_LGUI)>;
+        };
+
+        // Shift-layer TAB on M_SHIFT: CTRL+SHIFT+TAB -> ctrl+shift+tab
+        // (previous tab). Without this, SHIFT's hardcoded LS(TAB) plus the
+        // cmd from M_BASE would hit the reverse app switcher.
+        mm_stab_mac: mm_stab_mac {
+            compatible = "zmk,behavior-mod-morph";
+            #binding-cells = <0>;
+            bindings = <&kp LS(TAB)>, <&kp LC(LS(TAB))>;
+            mods = <(MOD_LGUI)>;
+        };
+
+        // CTRL+BACKSPACE -> option+delete (word delete), cmd masked.
+        mm_bspc_mac: mm_bspc_mac {
+            compatible = "zmk,behavior-mod-morph";
+            #binding-cells = <0>;
+            bindings = <&kp BSPC>, <&kp LA(BSPC)>;
+            mods = <(MOD_LGUI)>;
+        };
+
+        // M_FUNC arrows: CTRL+ARROW -> option+arrow (word jump), cmd masked.
+        // Keyed on LEFT cmd only: the swapper holds RIGHT cmd, so switcher
+        // navigation with FUNC+arrows stays plain arrows.
+        mm_up_mac: mm_up_mac {
+            compatible = "zmk,behavior-mod-morph";
+            #binding-cells = <0>;
+            bindings = <&kp UP>, <&kp LA(UP)>;
+            mods = <(MOD_LGUI)>;
+        };
+        mm_down_mac: mm_down_mac {
+            compatible = "zmk,behavior-mod-morph";
+            #binding-cells = <0>;
+            bindings = <&kp DOWN>, <&kp LA(DOWN)>;
+            mods = <(MOD_LGUI)>;
+        };
+        mm_left_mac: mm_left_mac {
+            compatible = "zmk,behavior-mod-morph";
+            #binding-cells = <0>;
+            bindings = <&kp LEFT>, <&kp LA(LEFT)>;
+            mods = <(MOD_LGUI)>;
+        };
+        mm_right_mac: mm_right_mac {
+            compatible = "zmk,behavior-mod-morph";
+            #binding-cells = <0>;
+            bindings = <&kp RIGHT>, <&kp LA(RIGHT)>;
+            mods = <(MOD_LGUI)>;
+        };
+
+        // M_FNSHFT arrows: CTRL+SHIFT+ARROW -> option+shift+arrow (word
+        // select). Shift is explicit in the output because SHIFT here is a
+        // layer, not a held modifier.
+        mm_sup_mac: mm_sup_mac {
+            compatible = "zmk,behavior-mod-morph";
+            #binding-cells = <0>;
+            bindings = <&kp LS(UP)>, <&kp LA(LS(UP))>;
+            mods = <(MOD_LGUI)>;
+        };
+        mm_sdown_mac: mm_sdown_mac {
+            compatible = "zmk,behavior-mod-morph";
+            #binding-cells = <0>;
+            bindings = <&kp LS(DOWN)>, <&kp LA(LS(DOWN))>;
+            mods = <(MOD_LGUI)>;
+        };
+        mm_sleft_mac: mm_sleft_mac {
+            compatible = "zmk,behavior-mod-morph";
+            #binding-cells = <0>;
+            bindings = <&kp LS(LEFT)>, <&kp LA(LS(LEFT))>;
+            mods = <(MOD_LGUI)>;
+        };
+        mm_sright_mac: mm_sright_mac {
+            compatible = "zmk,behavior-mod-morph";
+            #binding-cells = <0>;
+            bindings = <&kp LS(RIGHT)>, <&kp LA(LS(RIGHT))>;
+            mods = <(MOD_LGUI)>;
+        };
+
+        // App-switcher swapper, driver in mac_mode.c (central-only).
+        mac_swap: mac_swap {
+            compatible = "anaphase,behavior-mac-tab-swapper";
+            #binding-cells = <0>;
+        };
     };
 };
 
 / {
     combos {
         compatible = "zmk,combos";
+
+        /*
+         * Modifier combos for mod-clicking with the mouse. Combo layer
+         * filtering is by the HIGHEST active layer, so the PC set lists the
+         * PC layers (+ SYS, preserving today's fire-anywhere behaviour) and
+         * the mac twins list only M-layers - which are always the highest
+         * active layers in mac mode, courtesy of the conditionals.
+         * Windows CTRL-click semantics map to cmd-click on macOS, so the mac
+         * twins swap LC() for LG(); alt/shift are unchanged (combo_altshft
+         * stays unfiltered - identical output in both modes).
+         */
         combo_ctrlalt_mute {
             timeout-ms = <50>;
             key-positions = <12 24>;
             bindings = <&mt LC(LALT) C_MUTE>;
+            layers = <BASE SHIFT FUNC FNSHFT SYS>;
         };
         combo_ctrlshft {
             timeout-ms = <50>;
             key-positions = <0 12>;
             bindings = <&kp LC(LSHFT)>;
+            layers = <BASE SHIFT FUNC FNSHFT SYS>;
         };
         combo_altshft {
             timeout-ms = <50>;
@@ -42,6 +189,26 @@
             timeout-ms = <50>;
             key-positions = <0 12 24>;
             bindings = <&kp LC(LA(LSHFT))>;
+            layers = <BASE SHIFT FUNC FNSHFT SYS>;
+        };
+
+        combo_guialt_mute_mac {
+            timeout-ms = <50>;
+            key-positions = <12 24>;
+            bindings = <&mt LG(LALT) C_MUTE>;
+            layers = <M_BASE M_SHIFT M_FUNC M_FNSHFT>;
+        };
+        combo_guishft_mac {
+            timeout-ms = <50>;
+            key-positions = <0 12>;
+            bindings = <&kp LG(LSHFT)>;
+            layers = <M_BASE M_SHIFT M_FUNC M_FNSHFT>;
+        };
+        combo_guialtshft_mac {
+            timeout-ms = <50>;
+            key-positions = <0 12 24>;
+            bindings = <&kp LG(LA(LSHFT))>;
+            layers = <M_BASE M_SHIFT M_FUNC M_FNSHFT>;
         };
     };
 };
@@ -54,11 +221,23 @@
         BASE {
             display-name = "BASE";
             bindings = <
-//  1                  2         3       4        5     6        7         8         9         10      11    12                   
-&mt LSHFT ESC      &kp Q     &kp P   &kp Y    &kp C &kp B    &kp V     &kp M     &kp U     &kp Z   &kp L  &kp DEL 
+//  1                  2         3       4        5     6        7         8         9         10      11    12
+&mt LSHFT ESC      &kp Q     &kp P   &kp Y    &kp C &kp B    &kp V     &kp M     &kp U     &kp Z   &kp L  &kp DEL
 &mt LCTRL C_VOL_UP &kp A     &kp N   &kp I    &kp S &kp F    &kp D     &kp T     &kp H     &kp O   &kp R  &kp TAB
 &mt LALT  C_VOL_DN &kp COMMA &kp DOT &kp J    &kp G &kp FSLH &kp SEMI  &kp W     &kp K     &kp SQT &kp X  &kp LGUI
-                            &kp BSPC &kp E &mo FUNC &mo SHIFT &kp SPACE &kp ENTER  
+                            &kp BSPC &kp E &mo FUNC &mo SHIFT &kp SPACE &kp ENTER
+            >;
+
+        };
+
+        M_BASE {
+            display-name = "M-BASE";
+            bindings = <
+//  1                  2      3      4      5      6         7      8      9      10     11     12
+&trans             &trans &trans &trans &trans &trans    &trans &trans &trans &trans &trans &trans
+&mt LGUI C_VOL_UP  &trans &trans &trans &trans &trans    &trans &trans &trans &trans &trans &mm_tab_mac
+&trans             &trans &trans &trans &trans &trans    &trans &trans &trans &trans &trans &ht_spot RGUI LG(SPACE)
+                         &mm_bspc_mac &trans &trans      &trans &trans &trans
             >;
 
         };
@@ -66,11 +245,23 @@
         SHIFT {
             display-name = "SHIFT";
             bindings = <
-// 1               2             3           4            5         6            7            8             9             10          11         12                   
-&kp LS(ESC) &kp LS(Q)     &kp LS(P)   &kp LS(Y)    &kp LS(C) &kp LS(B)    &kp LS(V)    &kp LS(M)     &kp LS(U)     &kp LS(Z)   &kp LS(L)  &kp LS(DEL) 
+// 1               2             3           4            5         6            7            8             9             10          11         12
+&kp LS(ESC) &kp LS(Q)     &kp LS(P)   &kp LS(Y)    &kp LS(C) &kp LS(B)    &kp LS(V)    &kp LS(M)     &kp LS(U)     &kp LS(Z)   &kp LS(L)  &kp LS(DEL)
 &kp LCTRL   &kp LS(A)     &kp LS(N)   &kp LS(I)    &kp LS(S) &kp LS(F)    &kp LS(D)    &kp LS(T)     &kp LS(H)     &kp LS(O)   &kp LS(R)  &kp LS(TAB)
 &kp LALT    &kp LS(COMMA) &kp LS(DOT) &kp LS(J)    &kp LS(G) &kp LS(FSLH) &kp LS(SEMI) &kp LS(W)     &kp LS(K)     &kp LS(SQT) &kp LS(X)  &kp LS(LGUI)
-                                      &kp LS(BSPC) &kp LS(E) &trans       &trans       &kp LS(SPACE) &kp LS(ENTER)  
+                                      &kp LS(BSPC) &kp LS(E) &trans       &trans       &kp LS(SPACE) &kp LS(ENTER)
+            >;
+
+        };
+
+        M_SHIFT {
+            display-name = "M-SHIFT";
+            bindings = <
+//  1       2      3      4      5      6         7      8      9      10     11     12
+&trans   &trans &trans &trans &trans &trans    &trans &trans &trans &trans &trans &trans
+&kp LGUI &trans &trans &trans &trans &trans    &trans &trans &trans &trans &trans &mm_stab_mac
+&trans   &trans &trans &trans &trans &trans    &trans &trans &trans &trans &trans &trans
+                       &trans &trans &trans    &trans &trans &trans
             >;
 
         };
@@ -78,11 +269,23 @@
         FUNC {
             display-name = "FUNC";
             bindings = <
-//  1         2        3         4        5         6        7          8      9      10     11        12                   
-&kp TILDE &kp AMPS &kp PRCNT &kp UP   &kp CARET &kp PIPE &kp LBKT   &kp N7 &kp N8 &kp N9 &kp MINUS &kp PG_UP 
+//  1         2        3         4        5         6        7          8      9      10     11        12
+&kp TILDE &kp AMPS &kp PRCNT &kp UP   &kp CARET &kp PIPE &kp LBKT   &kp N7 &kp N8 &kp N9 &kp MINUS &kp PG_UP
 &kp LCTRL &kp AT   &kp LEFT  &kp DOWN &kp RIGHT &kp HASH &kp LPAR   &kp N4 &kp N5 &kp N6 &kp DOT   &kp PG_DN
 &kp LALT  &kp STAR &kp UNDER &kp EXCL &kp DLLR  &kp BSLH &kp LBRC   &kp N1 &kp N2 &kp N3 &kp PLUS  &none
-                             &trans   &mo SYS   &trans   &trans     &kp N0 &kp EQUAL  
+                             &trans   &mo SYS   &trans   &trans     &kp N0 &kp EQUAL
+            >;
+
+        };
+
+        M_FUNC {
+            display-name = "M-FUNC";
+            bindings = <
+//  1       2      3          4            5            6         7      8      9      10     11     12
+&trans   &trans &trans     &mm_up_mac   &trans       &trans    &trans &trans &trans &trans &trans &trans
+&kp LGUI &trans &mm_left_mac &mm_down_mac &mm_right_mac &trans &trans &trans &trans &trans &trans &trans
+&trans   &trans &trans     &trans       &trans       &trans    &trans &trans &trans &trans &trans &trans
+                           &trans       &trans       &trans    &trans &trans &trans
             >;
 
         };
@@ -90,22 +293,34 @@
         FNSHFT {
             display-name = "FUNCSHFT";
             bindings = <
-//  1     2         3             4            5         6         7        8      9      10     11      12                   
+//  1     2         3             4            5         6         7        8      9      10     11      12
 &kp GRAVE &none &kp PSCRN     &kp LS(UP)   &none         &none &kp RBKT &kp F7 &kp F8 &kp F9 &kp F10 &kp HOME
 &kp LCTRL &none &kp LS(LEFT)  &kp LS(DOWN) &kp LS(RIGHT) &none &kp RPAR &kp F4 &kp F5 &kp F6 &kp F11 &kp END
 &kp LALT  &none &none         &none        &none         &none &kp RBRC &kp F1 &kp F2 &kp F3 &kp F12 &none
-                              &none        &none         &none &none    &none  &none  
+                              &none        &none         &none &none    &none  &none
+            >;
+
+        };
+
+        M_FNSHFT {
+            display-name = "M-FUNCSH";
+            bindings = <
+//  1       2                      3           4             5             6         7      8      9      10     11     12
+&trans   &trans &kp LG(LS(LC(N4))) &mm_sup_mac   &trans        &trans    &trans &trans &trans &trans &trans &trans
+&kp LGUI &trans &mm_sleft_mac      &mm_sdown_mac &mm_sright_mac &trans   &trans &trans &trans &trans &trans &trans
+&trans   &trans &trans             &trans        &trans        &trans    &trans &trans &trans &trans &trans &trans
+                                   &trans        &trans        &trans    &trans &trans &trans
             >;
 
         };
 
         SYS {
-            display-name = "SYS";
+            display-name = "SYSTEM";
             bindings = <
-//1        2            3            4            5            6            7     8     9     10    11    12                   
-&bt BT_CLR &bt BT_SEL 0 &bt BT_SEL 1 &bt BT_SEL 2 &bt BT_SEL 3 &bt BT_SEL 4   &none &none &none &none &none &none                
-&none      &none        &none        &none        &none        &none          &none &none &none &none &none &none                
-&none      &none        &none        &none        &none	       &studio_unlock &none &none &none &none &none &none 
+//1        2            3            4            5            6            7     8     9     10    11    12
+&bt BT_CLR &bt BT_SEL 0 &bt BT_SEL 1 &bt BT_SEL 2 &bt BT_SEL 3 &bt BT_SEL 4   &none &none &none &none &none &none
+&none      &none        &none        &none        &none        &none          &none &none &none &none &none &none
+&none      &none        &none        &none        &none	       &studio_unlock &none &none &none &none &none &none
                                      &bootloader  &none        &none          &none &none &none
             >;
 
@@ -113,6 +328,3 @@
 
     };
 };
-
-
-
