@@ -187,3 +187,50 @@ re-test the OLEDs first.
 4. **#5 keymap niceties** — one at a time, live with each for a week.
 5. **#3 peripheral layer name** — only if (a) still wanted after Studio, and (b) a
    maintained community module turns up.
+
+---
+
+# Someday list — consolidated 2026-08-10 (post macOS-mode)
+
+**Live watch items:** monthly crash (probation, ~3 quiet months to credit the
+LVGL fixes); stuck-modifier ghost (instrument the mute combo if it recurs);
+right-half charge interval (meter on the wake-mirror's cost).
+
+**Parked, unchanged:** v0.4/Zephyr 4.1 (re-port status_relay.c + mac_mode.c
+first); soft-off; watchdog/crash instrumentation; anaphase.conf preference
+split; accurate Studio physical layout (schematic grid works); publishing the
+board upstream.
+
+**Small itches, fix-if-felt:** reverse app-switcher cycling (ALT+SHIFT+TAB);
+ALT+` -> cmd+` same-app window cycling; Spotlight-tap unavailable with SHIFT
+layer held (one M_SHIFT cell); BLE transport for Studio (wireless editing);
+require-prior-idle-ms / hold-trigger-key-positions on the three &mt mods
+("timeless homerow mods" recipe - NOT Studio-editable, needs firmware).
+
+**Declined:** battery sharing on screens; caps-lock indicator; icon widgets;
+CTRL+SHIFT+BSPC morph; MRU ctrl-tab session (Firefox setting instead).
+
+**Community finds (2026-08 search, all viable on current hardware):**
+- urob/zmk-auto-layer - smart layers/num-word: FUNC numpad without holding
+  the thumb; also the elegant version of a mouse layer (auto-exit).
+- &caps_word - upstream AT v0.3.0 already; just needs a binding.
+- &sk / &sl sticky keys - one-tap shift for single capitals suits the
+  shift-as-layer design (&sl SHIFT).
+- &key_repeat, tap-dance - upstream, free to try.
+- ssbb/zmk-antecedent-morph - adaptive keys (niche).
+- urob/zmk-leader-key - leader sequences as combo alternative.
+- Per-OS unicode (zmk-helpers ZMK_UNICODE_*) bound per M-layer vs base layer
+  = unicode entry that follows the active host OS. Novel synergy with our
+  mode system; linux needs IBus, mac needs the unicode-hex input source.
+- CONFIG_ZMK_SPLIT_BLE_CENTRAL_BATTERY_LEVEL_PROXY (in-tree at v0.3.0):
+  exposes the right half's battery as a second GATT BAS instance - host-side
+  battery widgets see both halves, zero screen estate, one Kconfig.
+- Dynamic macros (record/replay) - community modules exist, maintenance and
+  v0.3.0 compat unverified.
+
+**Mouse keys sketch (discussed, not planned):** dedicated MOUSE layer,
+&tog from SYS (ESC position also exits); movement on the FUNC arrow
+positions (same fingers as arrows); scroll on PG_UP/PG_DN positions;
+L/M/R click on the left thumb cluster; identical in both OS modes; combos
+supply mod-clicks. Start &tog-only (zero deps), upgrade to auto-layer
+smart-mouse later. Keymap-only, ~1h.
