@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: MIT
+#
+# Profile-aware unicode entry: param1 is a BMP codepoint (e.g. <0x03A9> for
+# omega). Types the active host OS's raw-codepoint sequence (see unicode.c);
+# no-op on android profiles and USB. Driver: unicode.c (central only).
+
+description: anaphase profile-aware unicode codepoint entry
+
+compatible: "anaphase,behavior-unicode"
+
+include: one_param.yaml

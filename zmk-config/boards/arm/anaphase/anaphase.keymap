@@ -146,6 +146,14 @@
             compatible = "anaphase,behavior-mac-tab-swapper";
             #binding-cells = <0>;
         };
+
+        // Profile-aware unicode entry (unicode.c): param = BMP codepoint.
+        // Emits the active host OS's raw-codepoint sequence; no-op on
+        // android profiles and USB.
+        uni: uni {
+            compatible = "anaphase,behavior-unicode";
+            #binding-cells = <1>;
+        };
     };
 };
 
@@ -311,12 +319,29 @@
 
         SYS {
             display-name = "SYSTEM";
+            /*
+             * Left: profile selectors in OS column pairs (evens top row):
+             * PHONE/TABLET, LINUX, MACOS, WINDOWS. Indices must match
+             * profile_os.h + the nickname table in output_status.c.
+             *
+             * Right: unicode palette (&uni, BMP codepoints). Mnemonics:
+             * Greek by BASE letter (D=delta, T=theta, O=omega, R=Gamma,
+             * L=lambda, W~omega-shape, V~root-shape, U~mu-shape, M above
+             * theta = phi pair); operators by FUNC-layer position
+             * (2/3 = squared/cubed, + = plus-minus, 0 = degrees,
+             * = = approx, PgUp/PgDn = geq/leq); angle in the pinky column.
+             *
+             *   sqrt  phi   mu    eps   lam   geq
+             *   Delta theta pi    Omega Gamma leq
+             *   tau   omega sup2  sup3  pm    angle
+             *   par   deg   approx
+             */
             bindings = <
-//1        2            3            4            5            6            7     8     9     10    11    12
-&bt BT_CLR &bt BT_SEL 0 &bt BT_SEL 1 &bt BT_SEL 2 &bt BT_SEL 3 &bt BT_SEL 4   &none &none &none &none &none &none
-&none      &none        &none        &none        &none        &none          &none &none &none &none &none &none
-&none      &none        &none        &none        &none	       &studio_unlock &none &none &none &none &none &none
-                                     &bootloader  &none        &none          &none &none &none
+//1        2            3            4            5            6            7            8            9            10           11           12
+&bt BT_CLR &bt BT_SEL 6 &bt BT_SEL 4 &bt BT_SEL 2 &bt BT_SEL 0 &none          &uni 0x221A &uni 0x03C6 &uni 0x00B5 &uni 0x03B5 &uni 0x03BB &uni 0x2265
+&none      &bt BT_SEL 7 &bt BT_SEL 5 &bt BT_SEL 3 &bt BT_SEL 1 &none          &uni 0x0394 &uni 0x03B8 &uni 0x03C0 &uni 0x03A9 &uni 0x0393 &uni 0x2264
+&none      &none        &none        &none        &none        &studio_unlock &uni 0x03C4 &uni 0x03C9 &uni 0x00B2 &uni 0x00B3 &uni 0x00B1 &uni 0x2220
+                                     &bootloader  &none        &none          &uni 0x2225 &uni 0x00B0 &uni 0x2248
             >;
 
         };

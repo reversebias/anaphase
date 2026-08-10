@@ -7,6 +7,7 @@
 
 target_sources_ifdef(CONFIG_ANAPHASE_STATUS_RELAY app PRIVATE status_relay.c)
 target_sources_ifdef(CONFIG_ANAPHASE_MACOS_MODE app PRIVATE mac_mode.c)
+target_sources_ifdef(CONFIG_ANAPHASE_UNICODE app PRIVATE unicode.c)
 
 if(CONFIG_ZMK_DISPLAY)
   target_sources_ifdef(CONFIG_CUSTOM_WIDGET_BATTERY_STATUS app PRIVATE widgets/battery_status.c)

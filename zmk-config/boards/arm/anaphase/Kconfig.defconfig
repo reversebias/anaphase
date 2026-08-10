@@ -207,4 +207,9 @@ config ANAPHASE_MACOS_MODE
     bool "profile-driven macOS mode (M-layers + tab swapper)"
     default y
 
+# Profile-aware unicode entry on the SYSTEM layer (unicode.c / &uni).
+config ANAPHASE_UNICODE
+    bool "profile-aware unicode symbol entry"
+    default y
+
 endif # BOARD_ANAPHASE_LEFT || BOARD_ANAPHASE_RIGHT

@@ -61,15 +61,11 @@ LOG_MODULE_DECLARE(zmk, CONFIG_ZMK_LOG_LEVEL);
 #include <zmk/events/endpoint_changed.h>
 #include <zmk/events/keycode_state_changed.h>
 #include <dt-bindings/zmk/keys.h>
+#include "profile_os.h"
 
 /* ------------------------------------------------------------------ */
 /* Mode driver                                                          */
 /* ------------------------------------------------------------------ */
-
-// Which BLE profile indices are macs. Index order matches the OLED nickname
-// table in widgets/output_status.c: 0 HOME PC, 1 MISC PC, 2 WORK MAC,
-// 3 MISC MAC, 4 ANDROID. Names are cosmetic; these indices are the truth.
-#define ANAPHASE_MAC_PROFILES (BIT(2) | BIT(3))
 
 // Layer id of M_BASE - must match the keymap's layer order (second child).
 #define M_BASE_LAYER_ID 1
@@ -78,7 +74,9 @@ static void mac_mode_update(void) {
     bool mac = false;
 
     if (zmk_endpoints_selected().transport == ZMK_TRANSPORT_BLE) {
-        mac = (BIT(zmk_ble_active_profile_index()) & ANAPHASE_MAC_PROFILES) != 0;
+        int idx = zmk_ble_active_profile_index();
+        mac = idx >= 0 && idx < ANAPHASE_PROFILE_COUNT &&
+              anaphase_profile_os[idx] == HOST_OS_MACOS;
     }
 
     if (mac == zmk_keymap_layer_active(M_BASE_LAYER_ID)) {

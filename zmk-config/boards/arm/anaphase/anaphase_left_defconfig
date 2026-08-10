@@ -16,6 +16,10 @@ CONFIG_ZMK_IDLE_TIMEOUT=60000
 CONFIG_ZMK_IDLE_SLEEP_TIMEOUT=7200000
 CONFIG_ZMK_DISPLAY_DEDICATED_THREAD_STACK_SIZE=4096
 
+# 8 BLE profiles: ZMK_BLE_PROFILE_COUNT = BT_MAX_PAIRED - 1 split peripheral
+# (see zmk/ble.h). Also a ZMK-app default (6), so user value required here.
+CONFIG_BT_MAX_PAIRED=9
+
 # --- choice symbols ---
 
 CONFIG_SETTINGS_NVS=y
